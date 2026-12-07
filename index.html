@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0B0D10" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Mahi Group" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <title>Mahi Group | Manpower, Exports, Real Estate & Premium Cars</title>
+    <meta
+      name="description"
+      content="Mahi Group (Mahi Enterprises) official corporate catalog showcasing vetted industrial manpower, global fresh produce exports, dry fruits imports, premium cars & transfers, and verified Bangalore real estate."
+    />
+    <meta property="og:title" content="Mahi Group | Mahi Enterprises" />
+    <meta
+      property="og:description"
+      content="Explore Mahi Group — the official catalog across Premium Cars & Transfers, Fresh Produce Exports, Industrial Manpower, and Bangalore Real Estate."
+    />
+    <meta property="og:url" content="https://www.mahi-group.com" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Arabic:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('mahi-group-theme');
+          if (saved === 'light') {
+            document.documentElement.classList.remove('dark');
+            document.documentElement.style.colorScheme = 'light';
+            document.documentElement.dataset.theme = 'light';
+          } else {
+            document.documentElement.classList.add('dark');
+            document.documentElement.style.colorScheme = 'dark';
+            document.documentElement.dataset.theme = 'dark';
+          }
+          var a11yRaw = localStorage.getItem('mahi-group-a11y');
+          if (a11yRaw) {
+            var a11y = JSON.parse(a11yRaw);
+            var allowedScales = [100, 112, 125, 138];
+            if (a11y && allowedScales.indexOf(a11y.fontScale) !== -1 && a11y.fontScale !== 100) {
+              document.documentElement.style.fontSize = (16 * (a11y.fontScale / 100)) + 'px';
+              document.documentElement.setAttribute('data-font-scale', String(a11y.fontScale));
+            }
+            if (a11y && a11y.highContrast === true) {
+              document.documentElement.classList.add('high-contrast');
+            }
+          }
+          var savedLang = localStorage.getItem('mahi-group-lang');
+          if (savedLang === 'hi' || savedLang === 'ar' || savedLang === 'en') {
+            document.documentElement.lang = savedLang;
+            document.documentElement.dir = savedLang === 'ar' ? 'rtl' : 'ltr';
+          }
+        } catch (e) {
+          document.documentElement.classList.add('dark');
+          document.documentElement.style.colorScheme = 'dark';
+        }
+      })();
+    </script>
+  </head>
+  <body class="bg-[#F7F7F4] dark:bg-[#0B0D10] text-[#121417] dark:text-[#F7F7F4] antialiased selection:bg-[#9A5B13]/15 dark:selection:bg-[#D69E56]/25 selection:text-[#121417] dark:selection:text-[#F7F7F4]">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,1425 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Plus Jakarta Sans", "Noto Sans Devanagari", "Noto Sans Arabic", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "DM Sans", "Noto Sans Devanagari", "Noto Sans Arabic", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  :root {
+    --theme-fade-duration: 460ms;
+    --theme-fade-easing: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    color: #121417;
+    background-color: #F7F7F4;
+  }
+
+  html.dark {
+    color-scheme: dark;
+    color: #F7F7F4;
+    background-color: #0B0D10;
+  }
+
+  html,
+  body,
+  main,
+  header,
+  footer,
+  section,
+  article,
+  aside,
+  nav {
+    transition-property: background-color, color, border-color, box-shadow;
+    transition-duration: var(--theme-fade-duration);
+    transition-timing-function: var(--theme-fade-easing);
+  }
+
+  html.theme-transitioning,
+  html.theme-transitioning body,
+  html.theme-transitioning body *:not([data-no-theme-transition]):not(.animate-kenburns-slow):not(.animate-kenburns-reverse):not(.website-focus-spotlight) {
+    transition-property: background-color, color, border-color, outline-color, text-decoration-color, fill, stroke, box-shadow !important;
+    transition-duration: var(--theme-fade-duration) !important;
+    transition-timing-function: var(--theme-fade-easing) !important;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------------------
+   Global Light Mode Crisp Ink Contrast (Eliminate Washed-Out / Faint Wordings)
+   -------------------------------------------------------------------------- */
+html:not(.dark) .text-\[\#4B515C\]:not(.dark-keep-text) {
+  color: #1B2028;
+}
+html:not(.dark) .text-\[\#525866\]:not(.dark-keep-text) {
+  color: #20252E;
+}
+html:not(.dark) .text-\[\#6B7280\]:not(.dark-keep-text),
+html:not(.dark) .text-\[\#7A808C\]:not(.dark-keep-text) {
+  color: #29303B;
+}
+html:not(.dark) .text-\[\#9CA3AF\]:not(.dark-keep-text) {
+  color: #3E4654;
+}
+html:not(.dark) .placeholder\:text-\[\#525866\]::placeholder,
+html:not(.dark) .placeholder\:text-\[\#6B7280\]::placeholder,
+html:not(.dark) .placeholder\:text-\[\#7A808C\]::placeholder {
+  color: #3D4451;
+  opacity: 1;
+}
+
+/* --------------------------------------------------------------------------
+   Global Dark Mode Palette (Obsidian & Bronze-Gold Editorial Aesthetic)
+   -------------------------------------------------------------------------- */
+html.dark .bg-\[\#F7F7F4\]:not([class*="dark:bg-"]):not(.dark-keep-bg) {
+  background-color: #0B0D10;
+}
+html.dark .bg-\[\#F7F7F4\]\/80:not([class*="dark:bg-"]) {
+  background-color: #0B0D10;
+}
+html.dark .bg-\[\#F7F7F4\]\/85:not([class*="dark:bg-"]) {
+  background-color: #0B0D10;
+}
+html.dark .bg-\[\#F7F7F4\]\/95:not([class*="dark:bg-"]) {
+  background-color: #121417;
+}
+html.dark .bg-\[\#F2F1EC\]:not([class*="dark:bg-"]),
+html.dark .bg-\[\#F2F1EC\]\/85:not([class*="dark:bg-"]) {
+  background-color: #121417;
+}
+html.dark .bg-white:not([class*="dark:bg-"]):not(.dark-keep-bg) {
+  background-color: #16191D;
+}
+html.dark .bg-white\/90:not([class*="dark:bg-"]) {
+  background-color: #16191D;
+}
+html.dark .bg-white\/95:not([class*="dark:bg-"]) {
+  background-color: #16191D;
+}
+html.dark .bg-white\/82:not([class*="dark:bg-"]) {
+  background-color: #16191D;
+}
+html.dark .bg-\[\#FAF9F5\]:not([class*="dark:bg-"]),
+html.dark .bg-\[\#FCFBF8\]:not([class*="dark:bg-"]),
+html.dark .bg-\[\#FAFAF8\]:not([class*="dark:bg-"]),
+html.dark .bg-\[\#FAF9F6\]:not([class*="dark:bg-"]) {
+  background-color: #14171B;
+}
+html.dark .bg-\[\#EBEAE4\]:not([class*="dark:bg-"]),
+html.dark .bg-\[\#E3E2DC\]:not([class*="dark:bg-"]),
+html.dark .bg-\[\#EAE8E1\]\/60:not([class*="dark:bg-"]) {
+  background-color: #1E2228;
+}
+html.dark .bg-\[\#FAF7F0\]:not([class*="dark:bg-"]),
+html.dark .bg-\[\#FAF4E8\]:not([class*="dark:bg-"]) {
+  background-color: rgba(214, 158, 86, 0.16);
+}
+html.dark .bg-\[\#F3F9F5\]:not([class*="dark:bg-"]) {
+  background-color: rgba(91, 214, 141, 0.14);
+}
+html.dark .bg-\[\#E3E2DC\]\/60:not([class*="dark:bg-"]),
+html.dark .bg-\[\#E3E2DC\]\/65:not([class*="dark:bg-"]),
+html.dark .bg-\[\#E3E2DC\]\/70:not([class*="dark:bg-"]) {
+  background-color: rgba(42, 46, 53, 0.9);
+}
+html.dark .bg-\[\#9A5B13\]:not([class*="dark:bg-"]):not(.dark-keep-bg) {
+  background-color: #D69E56;
+}
+
+/* Primary CTA Buttons in Dark Mode (Gold accent with deep obsidian ink) */
+html.dark button.bg-\[\#121417\]:not([class*="dark:bg-"]):not(.dark-keep-bg),
+html.dark a.bg-\[\#121417\]:not([class*="dark:bg-"]):not(.dark-keep-bg) {
+  background-color: #D69E56;
+  color: #121417;
+}
+html.dark button.bg-\[\#121417\]:not([class*="dark:bg-"]):not(.dark-keep-bg):hover,
+html.dark a.bg-\[\#121417\]:not([class*="dark:bg-"]):not(.dark-keep-bg):hover {
+  background-color: #E5B06B;
+}
+html.dark button.bg-\[\#121417\]:not([class*="dark:bg-"]):not(.dark-keep-bg) .text-white,
+html.dark button.bg-\[\#121417\]:not([class*="dark:bg-"]):not(.dark-keep-bg) .text-\[\#F2B766\],
+html.dark a.bg-\[\#121417\]:not([class*="dark:bg-"]):not(.dark-keep-bg) .text-white {
+  color: #121417;
+}
+html.dark button.bg-\[\#121417\]:not([class*="dark:bg-"]):not(.dark-keep-bg) .text-\[\#5BD68D\] {
+  color: #0F5132;
+}
+
+/* Live Chat visitor bubble in Dark Mode */
+html.dark div.bg-\[\#121417\].text-white:not(.dark-keep-bg) {
+  background-color: #242932;
+  color: #F7F7F4;
+  border: 1px solid #343942;
+}
+
+/* Borders */
+html.dark .border-\[\#E3E2DC\]:not([class*="dark:border-"]),
+html.dark .border-\[\#EBEAE4\]:not([class*="dark:border-"]),
+html.dark .border-\[\#DFDDD5\]:not([class*="dark:border-"]) {
+  border-color: #2A2E35;
+}
+html.dark .border-\[\#D9D8D0\]:not([class*="dark:border-"]),
+html.dark .border-\[\#B9B7AE\]:not([class*="dark:border-"]) {
+  border-color: #343942;
+}
+html.dark .border-\[\#121417\]:not([class*="dark:border-"]) {
+  border-color: #D69E56;
+}
+html.dark .border-\[\#9A5B13\]:not([class*="dark:border-"]) {
+  border-color: #D69E56;
+}
+html.dark .border-\[\#9A5B13\]\/55:not([class*="dark:border-"]) {
+  border-color: rgba(214, 158, 86, 0.5);
+}
+html.dark .border-\[\#9A5B13\]\/45:not([class*="dark:border-"]) {
+  border-color: rgba(214, 158, 86, 0.45);
+}
+html.dark .border-\[\#9A5B13\]\/25:not([class*="dark:border-"]) {
+  border-color: rgba(214, 158, 86, 0.35);
+}
+html.dark .border-\[\#1E6B43\]\/40:not([class*="dark:border-"]) {
+  border-color: rgba(91, 214, 141, 0.4);
+}
+html.dark .border-\[\#1E6B43\]\/25:not([class*="dark:border-"]) {
+  border-color: rgba(91, 214, 141, 0.3);
+}
+
+/* Typography & Inks */
+html.dark .text-\[\#121417\]:not([class*="dark:text-"]):not(.dark-keep-text) {
+  color: #F7F7F4;
+}
+html.dark .text-\[\#4B515C\]:not([class*="dark:text-"]) {
+  color: #E2E5EA;
+}
+html.dark .text-\[\#525866\]:not([class*="dark:text-"]) {
+  color: #CBD1DB;
+}
+html.dark .text-\[\#6B7280\]:not([class*="dark:text-"]),
+html.dark .text-\[\#7A808C\]:not([class*="dark:text-"]) {
+  color: #B4BCC8;
+}
+html.dark .text-\[\#9A5B13\]:not([class*="dark:text-"]) {
+  color: #E5B06B;
+}
+html.dark .text-\[\#1E6B43\]:not([class*="dark:text-"]) {
+  color: #5BD68D;
+}
+html.dark .dark-gold-brand {
+  color: #F2B766 !important;
+  text-shadow: 0 0 18px rgba(214, 158, 86, 0.28);
+}
+
+/* Hover & Focus States */
+html.dark .hover\:text-\[\#121417\]:hover:not([class*="dark:hover:text-"]) {
+  color: #FFFFFF;
+}
+html.dark .hover\:text-\[\#9A5B13\]:hover:not([class*="dark:hover:text-"]) {
+  color: #F2B766;
+}
+html.dark .group:hover .group-hover\:text-\[\#9A5B13\] {
+  color: #F2B766;
+}
+html.dark .hover\:border-\[\#121417\]:hover:not([class*="dark:hover:border-"]),
+html.dark .hover\:border-\[\#9A5B13\]:hover:not([class*="dark:hover:border-"]) {
+  border-color: #D69E56;
+}
+html.dark .hover\:bg-\[\#EBEAE4\]:hover:not([class*="dark:hover:bg-"]),
+html.dark .hover\:bg-\[\#F7F7F4\]:hover:not([class*="dark:hover:bg-"]) {
+  background-color: #22262D;
+}
+html.dark input:focus,
+html.dark select:focus,
+html.dark textarea:focus {
+  border-color: #D69E56;
+}
+
+/* --------------------------------------------------------------------------
+   High-Contrast Accessibility Mode (WCAG AAA Surfaces, Inks & Focus Rings)
+   -------------------------------------------------------------------------- */
+html.dark.high-contrast,
+html.dark.high-contrast body {
+  background-color: #000000 !important;
+  color: #FFFFFF !important;
+}
+
+html.dark.high-contrast section,
+html.dark.high-contrast main,
+html.dark.high-contrast header,
+html.dark.high-contrast footer {
+  background-color: #000000 !important;
+  border-color: #E5E7EB !important;
+}
+
+html.dark.high-contrast article,
+html.dark.high-contrast [role="dialog"] > div,
+html.dark.high-contrast [role="listbox"],
+html.dark.high-contrast [role="tablist"],
+html.dark.high-contrast input,
+html.dark.high-contrast select,
+html.dark.high-contrast textarea {
+  background-color: #080A0D !important;
+  border-color: #E5E7EB !important;
+  color: #FFFFFF !important;
+}
+
+html.dark.high-contrast p,
+html.dark.high-contrast span,
+html.dark.high-contrast li,
+html.dark.high-contrast dt,
+html.dark.high-contrast dd,
+html.dark.high-contrast label,
+html.dark.high-contrast h1,
+html.dark.high-contrast h2,
+html.dark.high-contrast h3,
+html.dark.high-contrast h4 {
+  color: #FFFFFF;
+}
+
+html.dark.high-contrast .text-\[\#9A5B13\],
+html.dark.high-contrast .text-\[\#D69E56\],
+html.dark.high-contrast .text-\[\#E5B06B\],
+html.dark.high-contrast .text-\[\#F2B766\],
+html.dark.high-contrast .dark-gold-brand {
+  color: #FFD166 !important;
+  text-shadow: none !important;
+}
+
+html.dark.high-contrast .text-\[\#1E6B43\],
+html.dark.high-contrast .text-\[\#5BD68D\] {
+  color: #6EE7B7 !important;
+}
+
+html.dark.high-contrast button.bg-\[\#121417\],
+html.dark.high-contrast a.bg-\[\#121417\],
+html.dark.high-contrast button.bg-\[\#D69E56\],
+html.dark.high-contrast a.bg-\[\#D69E56\],
+html.dark.high-contrast button.dark\:bg-\[\#D69E56\],
+html.dark.high-contrast a.dark\:bg-\[\#D69E56\] {
+  background-color: #FFD166 !important;
+  color: #000000 !important;
+  border: 2px solid #FFFFFF !important;
+}
+
+html.dark.high-contrast button.bg-\[\#121417\] *,
+html.dark.high-contrast a.bg-\[\#121417\] *,
+html.dark.high-contrast button.dark\:bg-\[\#D69E56\] *,
+html.dark.high-contrast a.dark\:bg-\[\#D69E56\] * {
+  color: #000000 !important;
+}
+
+html.dark.high-contrast *:focus-visible {
+  outline: 3px solid #FFD166 !important;
+  outline-offset: 2px !important;
+}
+
+html:not(.dark).high-contrast,
+html:not(.dark).high-contrast body,
+html:not(.dark).high-contrast section,
+html:not(.dark).high-contrast main,
+html:not(.dark).high-contrast header,
+html:not(.dark).high-contrast footer,
+html:not(.dark).high-contrast article,
+html:not(.dark).high-contrast [role="dialog"] > div {
+  background-color: #FFFFFF !important;
+  color: #000000 !important;
+  border-color: #000000 !important;
+}
+
+html:not(.dark).high-contrast p,
+html:not(.dark).high-contrast span,
+html:not(.dark).high-contrast li,
+html:not(.dark).high-contrast dt,
+html:not(.dark).high-contrast dd,
+html:not(.dark).high-contrast label,
+html:not(.dark).high-contrast h1,
+html:not(.dark).high-contrast h2,
+html:not(.dark).high-contrast h3,
+html:not(.dark).high-contrast h4 {
+  color: #000000 !important;
+}
+
+html:not(.dark).high-contrast .text-\[\#9A5B13\],
+html:not(.dark).high-contrast .text-\[\#D69E56\],
+html:not(.dark).high-contrast .text-\[\#E5B06B\],
+html:not(.dark).high-contrast .text-\[\#F2B766\] {
+  color: #7A3E00 !important;
+}
+
+html:not(.dark).high-contrast .text-\[\#1E6B43\] {
+  color: #0B4F28 !important;
+}
+
+html:not(.dark).high-contrast button.bg-\[\#121417\],
+html:not(.dark).high-contrast a.bg-\[\#121417\] {
+  background-color: #000000 !important;
+  color: #FFFFFF !important;
+  border: 2px solid #000000 !important;
+}
+
+html:not(.dark).high-contrast button.bg-\[\#121417\] *,
+html:not(.dark).high-contrast a.bg-\[\#121417\] * {
+  color: #FFFFFF !important;
+}
+
+html:not(.dark).high-contrast *:focus-visible {
+  outline: 3px solid #000000 !important;
+  outline-offset: 2px !important;
+}
+
+@keyframes mahi-kenburns-slow {
+  0% {
+    transform: scale(1.02) translate3d(0%, 0%, 0);
+  }
+  100% {
+    transform: scale(1.14) translate3d(-2.5%, -1.6%, 0);
+  }
+}
+
+@keyframes mahi-kenburns-reverse {
+  0% {
+    transform: scale(1.13) translate3d(2.2%, 1.4%, 0);
+  }
+  100% {
+    transform: scale(1.02) translate3d(-1%, -0.8%, 0);
+  }
+}
+
+@keyframes mahi-chat-blink {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+    color: #ffffff;
+  }
+  45% {
+    opacity: 0.35;
+    transform: scale(0.92);
+    color: #f2b766;
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.12);
+    color: #f2b766;
+  }
+}
+
+@keyframes mahi-chat-beacon {
+  0% {
+    transform: scale(1);
+    opacity: 0.72;
+  }
+  75%, 100% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+
+@keyframes mahi-cert-blink {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(214, 158, 86, 0.55);
+  }
+  50% {
+    opacity: 0.42;
+    transform: scale(0.96);
+    box-shadow: 0 0 18px 2px rgba(214, 158, 86, 0.35);
+  }
+}
+
+@keyframes mahi-cert-beacon {
+  0% {
+    transform: scale(1);
+    opacity: 0.78;
+  }
+  75%, 100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+@keyframes mahi-cert-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+@keyframes mahi-luxury-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes mahi-luxury-sheen {
+  0% {
+    transform: translate3d(-120%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.22;
+  }
+  65% {
+    opacity: 0.22;
+  }
+  100% {
+    transform: translate3d(220%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+@keyframes mahi-brand-blink {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: drop-shadow(0 0 8px rgba(214, 158, 86, 0.42));
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(0.99);
+    filter: drop-shadow(0 0 2px rgba(214, 158, 86, 0.15));
+  }
+}
+
+@keyframes mahi-bg-blink {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes mahi-header-line-flow {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(340%, 0, 0);
+  }
+}
+
+@keyframes mahi-header-line-reverse {
+  0% {
+    transform: translate3d(340%, 0, 0);
+  }
+  100% {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+
+.animate-kenburns-slow {
+  animation: mahi-kenburns-slow 18s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.animate-kenburns-reverse {
+  animation: mahi-kenburns-reverse 20s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.animate-chat-blink {
+  animation: mahi-chat-blink 1.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-chat-beacon {
+  animation: mahi-chat-beacon 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.animate-cert-blink {
+  animation: mahi-cert-blink 1.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-cert-beacon {
+  animation: mahi-cert-beacon 1.7s cubic-bezier(0, 0, 0.2, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.animate-cert-float {
+  animation: mahi-cert-float 4.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-luxury-marquee {
+  animation: mahi-luxury-marquee 34s linear infinite;
+  will-change: transform;
+}
+
+.animate-partner-marquee {
+  animation: mahi-luxury-marquee 44s linear infinite;
+  will-change: transform;
+}
+
+.animate-social-marquee {
+  animation: mahi-luxury-marquee 28s linear infinite;
+  will-change: transform;
+}
+
+.animate-contact-marquee {
+  animation: mahi-luxury-marquee 40s linear infinite;
+  will-change: transform;
+}
+
+.animate-catalog-marquee {
+  animation: mahi-luxury-marquee 48s linear infinite;
+  will-change: transform;
+}
+
+.animate-catalog-marquee-wide {
+  animation: mahi-luxury-marquee 86s linear infinite;
+  will-change: transform;
+}
+
+.animate-advisory-marquee {
+  animation: mahi-luxury-marquee 42s linear infinite;
+  will-change: transform;
+}
+
+.animate-advisory-marquee-reverse {
+  animation: mahi-luxury-marquee 38s linear infinite reverse;
+  will-change: transform;
+}
+
+.animate-operating-marquee {
+  animation: mahi-luxury-marquee 32s linear infinite;
+  will-change: transform;
+}
+
+.animate-service-offerings-marquee {
+  animation: mahi-luxury-marquee 52s linear infinite;
+  will-change: transform;
+}
+
+.animate-global-timing-marquee {
+  animation: mahi-luxury-marquee 36s linear infinite;
+  will-change: transform;
+}
+
+.animate-loyalty-marquee {
+  animation: mahi-luxury-marquee 58s linear infinite;
+  will-change: transform;
+}
+
+@keyframes mahi-operating-progress {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.animate-operating-progress {
+  transform-origin: left center;
+  animation: mahi-operating-progress 5.5s linear infinite;
+  will-change: transform;
+}
+
+[dir='rtl'] .animate-operating-progress {
+  transform-origin: right center;
+}
+
+@keyframes mahi-focus-sweep {
+  0% {
+    transform: translate3d(-24%, -10%, 0) rotate(-12deg);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(26%, 12%, 0) rotate(-6deg);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(-24%, -10%, 0) rotate(-12deg);
+    opacity: 0.45;
+  }
+}
+
+@keyframes mahi-focus-halo {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(0, 14px, 0) scale(1.06);
+    opacity: 0.92;
+  }
+}
+
+.website-focus-spotlight {
+  background: radial-gradient(
+    540px circle at var(--focus-x, 50vw) var(--focus-y, 32vh),
+    rgba(214, 158, 86, 0.14) 0%,
+    rgba(214, 158, 86, 0.05) 38%,
+    transparent 72%
+  );
+}
+
+html.dark .website-focus-spotlight {
+  background: radial-gradient(
+    580px circle at var(--focus-x, 50vw) var(--focus-y, 32vh),
+    rgba(242, 183, 102, 0.18) 0%,
+    rgba(214, 158, 86, 0.07) 40%,
+    transparent 74%
+  );
+}
+
+.website-focus-sweep {
+  background: radial-gradient(
+    ellipse 52% 38% at 50% 42%,
+    rgba(214, 158, 86, 0.11) 0%,
+    rgba(242, 183, 102, 0.04) 48%,
+    transparent 74%
+  );
+  animation: mahi-focus-sweep 16s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+html.dark .website-focus-sweep {
+  background: radial-gradient(
+    ellipse 54% 40% at 50% 42%,
+    rgba(242, 183, 102, 0.15) 0%,
+    rgba(214, 158, 86, 0.06) 50%,
+    transparent 76%
+  );
+}
+
+.website-focus-halo {
+  background: radial-gradient(
+    ellipse 62% 34% at 50% 0%,
+    rgba(214, 158, 86, 0.14) 0%,
+    rgba(214, 158, 86, 0.04) 55%,
+    transparent 80%
+  );
+  animation: mahi-focus-halo 9s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+html.dark .website-focus-halo {
+  background: radial-gradient(
+    ellipse 64% 36% at 50% 0%,
+    rgba(242, 183, 102, 0.18) 0%,
+    rgba(214, 158, 86, 0.06) 55%,
+    transparent 82%
+  );
+}
+
+.focus-light-card {
+  transition: background-color 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.focus-light-card:hover,
+.focus-light-card:focus-within {
+  border-color: #9a5b13;
+  box-shadow: 0 12px 30px -10px rgba(154, 91, 19, 0.24),
+    0 0 0 1px rgba(214, 158, 86, 0.22);
+}
+
+html.dark .focus-light-card:hover,
+html.dark .focus-light-card:focus-within {
+  border-color: #f2b766;
+  box-shadow: 0 14px 36px -10px rgba(242, 183, 102, 0.28),
+    0 0 24px -4px rgba(214, 158, 86, 0.2);
+}
+
+.animate-luxury-sheen {
+  animation: mahi-luxury-sheen 7.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-brand-blink {
+  animation: mahi-brand-blink 1.5s ease-in-out infinite;
+  will-change: transform, opacity, filter;
+}
+
+.animate-bg-blink {
+  animation: mahi-bg-blink 2.4s ease-in-out infinite;
+  will-change: opacity;
+}
+
+.animate-header-line {
+  animation: mahi-header-line-flow 4.2s linear infinite;
+  will-change: transform;
+}
+
+.animate-header-line-reverse {
+  animation: mahi-header-line-reverse 5.2s linear infinite;
+  will-change: transform;
+}
+
+@keyframes mahi-cta-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(154, 91, 19, 0.36);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(154, 91, 19, 0), 0 4px 16px -2px rgba(214, 158, 86, 0.28);
+  }
+}
+
+@keyframes mahi-cta-pulse-dark {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(214, 158, 86, 0.42);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(214, 158, 86, 0), 0 4px 18px -2px rgba(242, 183, 102, 0.32);
+  }
+}
+
+.animate-cta-pulse {
+  animation: mahi-cta-pulse 2.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.animate-cta-pulse:hover,
+.animate-cta-pulse:focus-visible {
+  animation-play-state: paused;
+}
+
+html.dark .animate-cta-pulse {
+  animation-name: mahi-cta-pulse-dark;
+}
+
+/* Blinking Brand Logo (authentic fixed gold colors, no color cycling) */
+@keyframes mahi-logo-blink-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    box-shadow: 0 0 0 1px rgba(214, 158, 86, 0.42), 0 0 14px 1px rgba(214, 158, 86, 0.48);
+  }
+  48% {
+    opacity: 0.28;
+    transform: scale(0.94);
+    box-shadow: 0 0 0 0 rgba(214, 158, 86, 0), 0 0 0 0 rgba(214, 158, 86, 0);
+  }
+  72% {
+    opacity: 1;
+    transform: scale(1.05);
+    box-shadow: 0 0 0 2px rgba(214, 158, 86, 0.52), 0 0 18px 2px rgba(214, 158, 86, 0.55);
+  }
+}
+
+.mahi-logo-animated {
+  border-color: #d69e56;
+  animation: mahi-logo-blink-pulse 1.55s ease-in-out infinite;
+  will-change: transform, opacity, box-shadow;
+}
+
+.mahi-logo-img-animated {
+  filter: none;
+  animation: none;
+}
+
+.mahi-logo-text-animated {
+  animation: none;
+}
+
+html.dark .mahi-logo-text-animated {
+  animation: none;
+}
+
+/* Continuously Moving Play Store & iOS App Store Buttons */
+@keyframes mahi-store-btn-move {
+  0%,
+  100% {
+    transform: translate3d(-4px, 0px, 0) scale(1);
+    box-shadow: 0 6px 18px -8px rgba(154, 91, 19, 0.42);
+  }
+  25% {
+    transform: translate3d(2px, -3.5px, 0) scale(1.022);
+    box-shadow: 0 12px 24px -8px rgba(214, 158, 86, 0.52);
+  }
+  50% {
+    transform: translate3d(5px, 0.5px, 0) scale(1);
+    box-shadow: 0 6px 18px -8px rgba(30, 107, 67, 0.36);
+  }
+  75% {
+    transform: translate3d(-1px, 3px, 0) scale(1.018);
+    box-shadow: 0 10px 22px -8px rgba(214, 158, 86, 0.48);
+  }
+}
+
+@keyframes mahi-store-sheen-sweep {
+  0% {
+    transform: translate3d(-160%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.32;
+  }
+  42% {
+    opacity: 0.28;
+  }
+  58%,
+  100% {
+    transform: translate3d(260%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.mahi-store-badge-play,
+.mahi-store-badge-ios {
+  position: relative;
+  overflow: hidden;
+  animation: mahi-store-btn-move 3.2s ease-in-out infinite;
+  will-change: transform, box-shadow;
+}
+
+.mahi-store-badge-ios {
+  animation-delay: -1.6s;
+}
+
+.mahi-store-badge-play::after,
+.mahi-store-badge-ios::after {
+  content: '';
+  position: absolute;
+  inset-block: -20%;
+  inset-inline-start: 0;
+  width: 36%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(242, 201, 138, 0.42) 50%,
+    transparent 100%
+  );
+  animation: mahi-store-sheen-sweep 3.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.mahi-store-badge-ios::after {
+  animation-delay: -1.7s;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.38) 50%,
+    transparent 100%
+  );
+}
+
+.mahi-store-badge-play:hover,
+.mahi-store-badge-play:focus-visible,
+.mahi-store-badge-ios:hover,
+.mahi-store-badge-ios:focus-visible {
+  animation-play-state: paused;
+}
+
+.mahi-store-badge-play:hover::after,
+.mahi-store-badge-ios:hover::after {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-kenburns-slow,
+  .animate-kenburns-reverse,
+  .animate-chat-blink,
+  .animate-chat-beacon,
+  .animate-cert-blink,
+  .animate-cert-beacon,
+  .animate-cert-float,
+  .animate-luxury-marquee,
+  .animate-partner-marquee,
+  .animate-social-marquee,
+  .animate-contact-marquee,
+  .animate-catalog-marquee,
+  .animate-catalog-marquee-wide,
+  .animate-advisory-marquee,
+  .animate-advisory-marquee-reverse,
+  .animate-operating-marquee,
+  .animate-service-offerings-marquee,
+  .animate-global-timing-marquee,
+  .animate-loyalty-marquee,
+  .animate-operating-progress,
+  .website-focus-sweep,
+  .website-focus-halo,
+  .animate-luxury-sheen,
+  .animate-brand-blink,
+  .animate-bg-blink,
+  .animate-header-line,
+  .animate-header-line-reverse,
+  .animate-cta-pulse,
+  .mahi-logo-animated,
+  .mahi-logo-img-animated,
+  .mahi-logo-text-animated,
+  .mahi-store-badge-play,
+  .mahi-store-badge-ios,
+  .mahi-store-badge-play::after,
+  .mahi-store-badge-ios::after {
+    animation: none !important;
+    transform: none !important;
+    filter: none !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Enterprise Print Stylesheet (@media print)
+   Optimizes layout for A4 / US Letter paper across light, dark & high-contrast
+   themes while hiding non-essential chrome, floating widgets & animations.
+   -------------------------------------------------------------------------- */
+@page {
+  margin: 12mm 12mm 14mm 12mm;
+}
+
+@media print {
+  /* 1. Reset canvas, typography & color tokens to crisp ink-on-white */
+  html,
+  html.dark,
+  html.high-contrast,
+  html.dark.high-contrast,
+  body,
+  html.dark body,
+  html.dark.high-contrast body {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #121417 !important;
+    color-scheme: light !important;
+    font-size: 13px !important;
+    line-height: 1.48 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* 2. Disable every animation, transition, parallax, blur & drop shadow */
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    animation-delay: 0s !important;
+    animation-duration: 0s !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+    text-shadow: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    will-change: auto !important;
+  }
+
+  /* 3. Guarantee below-the-fold scroll-reveal & motion containers are visible */
+  [data-reveal-variant],
+  [data-reveal-variant] > div,
+  [data-revealed='false'],
+  [data-revealed='false'] > div,
+  main [style*='opacity'],
+  section [style*='opacity'],
+  article [style*='opacity'] {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    clip-path: none !important;
+    visibility: visible !important;
+  }
+
+  [data-reveal-variant] {
+    overflow: visible !important;
+  }
+
+  /* 4. Normalize dark/obsidian/tinted surfaces to clean paper & light hairlines */
+  main,
+  section,
+  header,
+  footer,
+  article,
+  aside,
+  div[class*='bg-[#F7F7F4]'],
+  div[class*='bg-[#F2F1EC]'],
+  div[class*='bg-[#FAF9F5]'],
+  div[class*='bg-[#FAF9F6]'],
+  div[class*='bg-[#FAFAF8]'],
+  div[class*='bg-[#FCFBF8]'],
+  div[class*='bg-[#EBEAE4]'],
+  div[class*='bg-[#EFECE4]'],
+  html.dark main,
+  html.dark section,
+  html.dark header,
+  html.dark footer,
+  html.dark article,
+  html.dark aside,
+  html.dark [class*='bg-[#0B0D10]'],
+  html.dark [class*='bg-[#121417]'],
+  html.dark [class*='bg-[#16191D]'],
+  html.dark [class*='bg-[#111418]'],
+  html.dark [class*='bg-[#14171C]'],
+  html.dark [class*='bg-[#171A1F]'],
+  html.dark [class*='bg-[#1A1E24]'],
+  html.dark [class*='bg-[#1E2228]'],
+  html.dark [class*='bg-[#0D1014]'],
+  html.dark [class*='bg-[#101317]'],
+  [class*='bg-[#121417]']:not(.print-keep-dark),
+  [class*='bg-[#171A1F]']:not(.print-keep-dark),
+  [class*='bg-[#0B0D10]']:not(.print-keep-dark),
+  [class*='bg-[#0E1014]']:not(.print-keep-dark) {
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #121417 !important;
+  }
+
+  /* Subtle warm tint preserved for highlighted summary / estimate panels */
+  .print-summary-panel,
+  [class*='bg-[#FAF7F0]']:not(.print\:hidden),
+  [class*='bg-[#FAF4E8]']:not(.print\:hidden) {
+    background-color: #faf8f3 !important;
+    border-color: #c9b58e !important;
+  }
+
+  /* Force dark, legible ink across all text classes (even from dark mode / obsidian hubs) */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  p,
+  li,
+  dt,
+  dd,
+  label,
+  span,
+  a,
+  strong,
+  small,
+  html.dark h1,
+  html.dark h2,
+  html.dark h3,
+  html.dark h4,
+  html.dark p,
+  html.dark li,
+  html.dark dt,
+  html.dark dd,
+  html.dark label,
+  html.dark span,
+  html.dark a,
+  .text-white,
+  [class*='text-[#F7F7F4]'],
+  [class*='text-[#E2E5EA]'],
+  [class*='text-[#DCE0E8]'],
+  [class*='text-[#CBD1DB]'],
+  [class*='text-[#C4CBD6]'] {
+    color: #121417 !important;
+  }
+
+  [class*='text-[#4B515C]'],
+  [class*='text-[#525866]'],
+  [class*='text-[#6B7280]'],
+  [class*='text-[#7A808C]'],
+  [class*='text-[#9CA3AF]'],
+  [class*='text-[#A8AFB9]'],
+  [class*='text-[#B4BCC8]'] {
+    color: #374151 !important;
+  }
+
+  /* Readable bronze-gold & emerald accents on white paper */
+  [class*='text-[#9A5B13]'],
+  [class*='text-[#D69E56]'],
+  [class*='text-[#E5B06B]'],
+  [class*='text-[#F2B766]'],
+  [class*='text-[#F2C98A]'],
+  .dark-gold-brand {
+    color: #7c470b !important;
+  }
+
+  [class*='text-[#1E6B43]'],
+  [class*='text-[#5BD68D]'] {
+    color: #14532d !important;
+  }
+
+  /* Crisp, consistent border hairlines */
+  [class*='border-[#E3E2DC]'],
+  [class*='border-[#EBEAE4]'],
+  [class*='border-[#D9D8D0]'],
+  [class*='border-[#DFDDD5]'],
+  [class*='border-[#2A2E35]'],
+  [class*='border-[#2E343D]'],
+  [class*='border-[#343942]'],
+  html.dark [class*='border-'] {
+    border-color: #d1d5db !important;
+  }
+
+  [class*='border-[#9A5B13]'],
+  [class*='border-[#D69E56]'],
+  [class*='border-t-[#9A5B13]'] {
+    border-color: #9a5b13 !important;
+  }
+
+  /* 5. Hide non-essential interactive chrome, overlays, media & animations */
+  .print\:hidden,
+  .no-print,
+  nav,
+  video,
+  audio,
+  iframe,
+  [role='progressbar'],
+  [role='tooltip'],
+  .website-focus-spotlight,
+  .website-focus-sweep,
+  .website-focus-halo,
+  .animate-luxury-sheen,
+  .animate-header-line,
+  .animate-header-line-reverse,
+  .animate-chat-beacon,
+  .animate-cert-beacon,
+  .animate-operating-progress,
+  .mahi-store-badge-play,
+  .mahi-store-badge-ios,
+  .mahi-store-badge-play::after,
+  .mahi-store-badge-ios::after {
+    display: none !important;
+  }
+
+  /* Remove any leftover fixed-position floating chrome outside printable modals */
+  .fixed:not(.print-modal-root) {
+    display: none !important;
+  }
+
+  /* Stop and unwrap any marquee strips that remain visible */
+  .animate-partner-marquee,
+  .animate-social-marquee,
+  .animate-contact-marquee,
+  .animate-catalog-marquee,
+  .animate-catalog-marquee-wide,
+  .animate-advisory-marquee,
+  .animate-advisory-marquee-reverse,
+  .animate-operating-marquee,
+  .animate-service-offerings-marquee,
+  .animate-global-timing-marquee,
+  .animate-loyalty-marquee,
+  .animate-luxury-marquee {
+    width: 100% !important;
+    transform: none !important;
+    flex-wrap: wrap !important;
+  }
+
+  /* 6. Compact page spacing & full printable width */
+  main {
+    display: block !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  section {
+    padding-top: 14px !important;
+    padding-bottom: 14px !important;
+    overflow: visible !important;
+    border-bottom: 1px solid #d1d5db !important;
+  }
+
+  .max-w-\[1280px\] {
+    max-width: 100% !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  /* Remove bottom mobile-drawer clearance on the root wrapper */
+  body > #root > div {
+    padding-bottom: 0 !important;
+    min-height: 0 !important;
+  }
+
+  /* 7. Pagination & orphan/widow discipline */
+  h1,
+  h2,
+  h3,
+  h4 {
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
+
+  p,
+  li {
+    orphans: 3;
+    widows: 3;
+  }
+
+  article,
+  figure,
+  blockquote,
+  dl,
+  .print-avoid-break,
+  .recharts-wrapper {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  img,
+  svg {
+    max-width: 100% !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* Keep links crisp without redundant chrome */
+  a {
+    text-decoration: none !important;
+  }
+
+  /* 8. Readable catalog cards & details */
+  #portfolio article {
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 6px !important;
+    overflow: hidden !important;
+    background: #ffffff !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  #portfolio article img {
+    max-height: 150px !important;
+    width: 100% !important;
+    object-fit: cover !important;
+  }
+
+  #portfolio .print-catalog-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+  }
+
+  #portfolio .print-catalog-grid > * {
+    width: 100% !important;
+    min-width: 0 !important;
+    flex-shrink: 1 !important;
+  }
+
+  /* 9. Clean contact desk & inquiry summary print readability */
+  #contact {
+    break-before: auto;
+  }
+
+  #contact input,
+  #contact select,
+  #contact textarea {
+    background-color: #ffffff !important;
+    color: #121417 !important;
+    border: 1px solid #9ca3af !important;
+    box-shadow: none !important;
+    font-size: 11px !important;
+    padding: 4px 8px !important;
+  }
+
+  .print-inquiry-history-list {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  /* 10. Expand printable certificate modals cleanly when printed directly */
+  .print-modal-root {
+    position: static !important;
+    inset: auto !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    display: block !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .print-modal-root > div {
+    max-height: none !important;
+    max-width: 100% !important;
+    overflow: visible !important;
+    border: 1px solid #9a5b13 !important;
+  }
+
+  footer {
+    padding-top: 14px !important;
+    padding-bottom: 8px !important;
+    border-top: 1.5px solid #9a5b13 !important;
+  }
+}
+
+/* Official website blinking link highlight (smooth, WCAG-safe cadence < 1Hz) */
+@keyframes officialWebsiteBlink {
+  0%, 100% {
+    opacity: 1;
+    color: #9A5B13;
+    text-shadow: 0 0 10px rgba(154, 91, 19, 0.35);
+  }
+  50% {
+    opacity: 0.25;
+    color: #121417;
+    text-shadow: none;
+  }
+}
+
+@keyframes officialWebsiteBlinkDark {
+  0%, 100% {
+    opacity: 1;
+    color: #F2B766;
+    text-shadow: 0 0 12px rgba(242, 183, 102, 0.5);
+  }
+  50% {
+    opacity: 0.28;
+    color: #F7F7F4;
+    text-shadow: none;
+  }
+}
+
+.official-website-blink {
+  animation: officialWebsiteBlink 1.35s ease-in-out infinite;
+  will-change: opacity;
+}
+
+html.dark .official-website-blink {
+  animation: officialWebsiteBlinkDark 1.35s ease-in-out infinite;
+}
+
+.official-website-blink:hover,
+.official-website-blink:focus-visible {
+  animation-play-state: paused;
+  opacity: 1;
+}
+
+@media print {
+  .official-website-blink {
+    animation: none !important;
+    opacity: 1 !important;
+    text-shadow: none !important;
+  }
+}

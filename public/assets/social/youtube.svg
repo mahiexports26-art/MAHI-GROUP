@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="YouTube">
+  <rect width="48" height="48" rx="11" fill="#FF0000" />
+  <rect x="9" y="14" width="30" height="20" rx="5.5" fill="#FFFFFF" opacity="0.16" />
+  <path d="M20 18.2l11 5.8-11 5.8V18.2z" fill="#FFFFFF" />
+</svg>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Mahi Group">
+  <defs>
+    <radialGradient id="mg-bg" cx="50%" cy="42%" r="68%">
+      <stop offset="0%" stop-color="#1A1E24" />
+      <stop offset="100%" stop-color="#0B0D10" />
+    </radialGradient>
+    <linearGradient id="mg-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F2C882" />
+      <stop offset="50%" stop-color="#D69E56" />
+      <stop offset="100%" stop-color="#9A5B13" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="url(#mg-bg)" />
+  <rect x="28" y="28" width="456" height="456" rx="84" fill="none" stroke="url(#mg-gold)" stroke-width="10" stroke-opacity="0.72" />
+  <rect x="48" y="48" width="416" height="416" rx="68" fill="none" stroke="url(#mg-gold)" stroke-width="2" stroke-opacity="0.35" />
+  <path d="M124 344V168h36l62 96 62-96h36v176h-36V228l-62 94-62-94v116h-36z" fill="url(#mg-gold)" />
+  <path d="M352 168h36v176h-36V168z" fill="#F2C882" fill-opacity="0.88" />
+  <rect x="124" y="370" width="264" height="6" rx="3" fill="url(#mg-gold)" />
+</svg>

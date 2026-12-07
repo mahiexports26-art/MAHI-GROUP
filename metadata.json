@@ -1,0 +1,8 @@
+{
+  "name": "Mahi Enterprises",
+  "description": "Multi-division enterprise group delivering skilled manpower mobilization, commercial and residential real estate advisory, and curated premium vehicles.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
