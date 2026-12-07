@@ -18,7 +18,6 @@ import {
   Layers,
   LayoutGrid,
   Maximize2,
-  MessageCircle,
   MessageSquare,
   Phone,
   Printer,
@@ -40,7 +39,6 @@ import {
   PREMIUM_CARS_CONTACT,
   REAL_ESTATE_BDM_CONTACT,
   REAL_ESTATE_CONTACT,
-  REAL_ESTATE_SALES_HEAD_CONTACT,
 } from '../data/enterpriseData';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useCurrency } from '../currency/CurrencyContext';
@@ -1139,52 +1137,6 @@ export function PortfolioCatalog({
                     </>
                   )}
                 </span>
-                <span aria-hidden="true" className="text-[#9A5B13] dark:text-[#D69E56]">
-                  |
-                </span>
-                <span className="inline-flex flex-wrap items-center gap-1.5">
-                  <span className="text-[#525866] dark:text-[#CBD1DB]">
-                    {REAL_ESTATE_SALES_HEAD_CONTACT.role}:
-                  </span>
-                  <span className="font-semibold dark:text-white">
-                    {REAL_ESTATE_SALES_HEAD_CONTACT.name}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <a
-                    href={REAL_ESTATE_SALES_HEAD_CONTACT.phoneHref}
-                    dir="ltr"
-                    className="inline-flex items-center gap-1 font-mono font-semibold text-[#121417] dark:text-[#F7F7F4] hover:text-[#9A5B13] dark:hover:text-[#F2B766] transition-colors tabular-nums"
-                  >
-                    <Phone className="w-3 h-3 text-[#9A5B13] dark:text-[#F2B766]" aria-hidden="true" />
-                    <span>{REAL_ESTATE_SALES_HEAD_CONTACT.phoneDisplay}</span>
-                  </a>
-                  <span aria-hidden="true">·</span>
-                  <a
-                    href={`mailto:${REAL_ESTATE_SALES_HEAD_CONTACT.email}`}
-                    className="font-mono font-medium text-[#9A5B13] dark:text-[#F2B766] hover:text-[#121417] dark:hover:text-white transition-colors"
-                  >
-                    {REAL_ESTATE_SALES_HEAD_CONTACT.email}
-                  </a>
-                  <a
-                    href={REAL_ESTATE_SALES_HEAD_CONTACT.whatsappUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="dark-keep-bg dark-keep-text inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#126032] hover:bg-[#0D4A26] text-[11px] font-semibold text-white transition-colors whitespace-nowrap"
-                  >
-                    <MessageCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
-                    <span>{t.teamDirectory.whatsappAction}</span>
-                  </a>
-                  {onOpenLiveChat && (
-                    <button
-                      type="button"
-                      onClick={() => onOpenLiveChat('real-estate')}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FAF7F0] dark:bg-[#22262E] border border-[#9A5B13]/45 dark:border-[#D69E56]/55 hover:border-[#9A5B13] dark:hover:border-[#F2B766] text-[11px] font-semibold text-[#121417] dark:text-[#F7F7F4] transition-colors cursor-pointer"
-                    >
-                      <MessageSquare className="w-3 h-3 text-[#9A5B13] dark:text-[#F2B766]" aria-hidden="true" />
-                      <span>{t.footer.liveChat}</span>
-                    </button>
-                  )}
-                </span>
               </div>
             )}
             {activeFilter === 'premium-cars' && (
@@ -1901,48 +1853,6 @@ export function PortfolioCatalog({
                         >
                           {REAL_ESTATE_CONTACT.email}
                         </a>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-[#525866] dark:text-[#CBD1DB]">
-                        <span>{REAL_ESTATE_SALES_HEAD_CONTACT.role}:</span>
-                        <span className="font-semibold text-[#121417] dark:text-[#F7F7F4]">
-                          {REAL_ESTATE_SALES_HEAD_CONTACT.name}
-                        </span>
-                        <a
-                          href={REAL_ESTATE_SALES_HEAD_CONTACT.phoneHref}
-                          dir="ltr"
-                          className="inline-flex items-center gap-1 font-mono font-semibold text-[#121417] dark:text-[#F7F7F4] hover:text-[#9A5B13] dark:hover:text-[#F2B766] tabular-nums"
-                        >
-                          <Phone className="w-3 h-3 text-[#9A5B13] dark:text-[#F2B766]" aria-hidden="true" />
-                          <span>{REAL_ESTATE_SALES_HEAD_CONTACT.phoneDisplay}</span>
-                        </a>
-                        <a
-                          href={`mailto:${REAL_ESTATE_SALES_HEAD_CONTACT.email}`}
-                          className="font-mono text-[#9A5B13] dark:text-[#F2B766] hover:text-[#121417] dark:hover:text-white"
-                        >
-                          {REAL_ESTATE_SALES_HEAD_CONTACT.email}
-                        </a>
-                        <a
-                          href={REAL_ESTATE_SALES_HEAD_CONTACT.whatsappUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="dark-keep-bg dark-keep-text inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#126032] hover:bg-[#0D4A26] text-[11px] font-semibold text-white transition-colors whitespace-nowrap"
-                        >
-                          <MessageCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
-                          <span>{t.teamDirectory.whatsappAction}</span>
-                        </a>
-                        {onOpenLiveChat && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              handleCloseInspectedModal();
-                              onOpenLiveChat('real-estate');
-                            }}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FAF7F0] dark:bg-[#22262E] border border-[#9A5B13]/45 dark:border-[#D69E56]/55 hover:border-[#9A5B13] dark:hover:border-[#F2B766] text-[11px] font-semibold text-[#121417] dark:text-[#F7F7F4] transition-colors cursor-pointer"
-                          >
-                            <MessageSquare className="w-3 h-3 text-[#9A5B13] dark:text-[#F2B766]" aria-hidden="true" />
-                            <span>{t.footer.liveChat}</span>
-                          </button>
-                        )}
                       </div>
                     </div>
                   )}

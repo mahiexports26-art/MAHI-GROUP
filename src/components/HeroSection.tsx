@@ -132,15 +132,7 @@ export function HeroSection({ onPrimaryAction, onExploreDivisions }: HeroSection
                 </div>
                 <p className="text-xs font-semibold tracking-wide mahi-logo-text-animated">
                   <BrandHighlightText text={t.hero.kickerBrand} /> ·{' '}
-                  <a
-                    href="https://www.mahi-group.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    dir="ltr"
-                    className="official-website-blink font-mono font-semibold underline underline-offset-2 text-[#9A5B13] dark:text-[#F2B766] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] rounded-xs"
-                  >
-                    www.mahi-group.com
-                  </a>
+                  <span className="font-mono text-[#121417] dark-gold-brand">www.mahigroup.com</span>
                 </p>
               </div>
             </motion.div>

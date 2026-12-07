@@ -501,7 +501,7 @@ function AppContent() {
                   Dubai ({DUBAI_OFFICE_CONTACT.company}): {DUBAI_OFFICE_CONTACT.phoneDisplay}
                 </div>
                 <div className="text-[#9A5B13] font-semibold">
-                  {DIRECTOR_CONTACT.email} · www.mahi-group.com
+                  {DIRECTOR_CONTACT.email} · www.mahigroup.com
                 </div>
               </div>
             </header>

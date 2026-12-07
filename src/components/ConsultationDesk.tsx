@@ -1127,13 +1127,12 @@ export function ConsultationDesk({
                     <div className="text-xs text-[#525866] pt-0.5">
                       {t.consultation.officialWebsite}{' '}
                       <a
-                        href="https://www.mahi-group.com"
+                        href="https://www.mahigroup.com"
                         target="_blank"
                         rel="noopener noreferrer"
-                        dir="ltr"
-                        className="official-website-blink font-mono font-semibold underline underline-offset-2 text-[#9A5B13] dark:text-[#F2B766] transition-colors"
+                        className="font-mono font-semibold text-[#121417] hover:text-[#9A5B13] transition-colors"
                       >
-                        www.mahi-group.com
+                        www.mahigroup.com
                       </a>
                     </div>
                 </div>

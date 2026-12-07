@@ -134,7 +134,7 @@ export function generateAppointmentIcs(params: {
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
-    `UID:${referenceId}@mahi-group.com`,
+    `UID:${referenceId}@mahigroup.com`,
     `DTSTAMP:${formatIcsUtc(Date.now())}`,
     `DTSTART:${formatIcsUtc(startUtcMs)}`,
     `DTEND:${formatIcsUtc(endUtcMs)}`,
