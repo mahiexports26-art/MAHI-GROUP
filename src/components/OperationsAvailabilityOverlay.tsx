@@ -141,7 +141,7 @@ export const REGIONAL_AVAILABILITY_DATA: Record<string, RegionalAvailabilityProf
       'premium-cars': { status: 'scheduled', sla: 'By appt' },
       exports: { status: 'unavailable', sla: '—' },
     },
-    note: 'Dispatched from Devanahalli HQ (8 mins away); commercial land legal audits open daily.',
+    note: 'Dispatched from Mahi Group (8 mins away); commercial land legal audits open daily.',
   },
   'blr-aerospace-sez': {
     baseCapacityPct: 78,

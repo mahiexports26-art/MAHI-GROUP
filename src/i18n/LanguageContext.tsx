@@ -86,6 +86,7 @@ interface TranslationBundle {
   };
   hero: {
     kickerBrand: string;
+    kickerEntities: string;
     headline: string;
     description: string;
     primaryCta: string;
@@ -918,6 +919,7 @@ const TRANSLATIONS: Record<Language, TranslationBundle> = {
     },
     hero: {
       kickerBrand: 'Mahi Group · Mahi Enterprises',
+      kickerEntities: 'Mahi Enterprises · Najmat Al Najom Trading LLC Dubai',
       headline: 'Mahi Group corporate catalog built for decisive execution.',
       description:
         'Operating under Mahi Enterprises, Mahi Group partners with industrial operators, global importers, corporate occupiers, and private buyers to deliver vetted manpower, fresh produce exports, verified real estate, and imported luxury cars under one accountable leadership team.',
@@ -1770,7 +1772,7 @@ const TRANSLATIONS: Record<Language, TranslationBundle> = {
       ],
     },
     reviews: {
-      kicker: 'www.mahigroup.com · Verified Client Feedback',
+      kicker: 'www.mahi-group.com · Verified Client Feedback',
       headline: '20 Five-Star Client Reviews Across All Services',
       subtext:
         'Verified 5.0-rated feedback from global vegetable & fruit importers, corporate vehicle buyers, industrial plant heads, and commercial real estate occupiers.',
@@ -1803,7 +1805,7 @@ const TRANSLATIONS: Record<Language, TranslationBundle> = {
       clickToInspectHint: 'Click card to inspect full certificate',
     },
     vegCerts: {
-      kicker: 'www.mahigroup.com · Mahi Exports ISO 9001:2015 & Produce Awards',
+      kicker: 'www.mahi-group.com · Mahi Exports ISO 9001:2015 & Produce Awards',
       headline: 'Mahi Exports ISO 9001:2015 & Vegetable Export Certifications',
       requestQuote: 'Request Vegetable Export Quote',
       inspectOfficial: 'Inspect Official Certificate',
@@ -1858,7 +1860,7 @@ const TRANSLATIONS: Record<Language, TranslationBundle> = {
       },
     },
     brochure: {
-      kicker: 'www.mahigroup.com · 2026 Corporate Dossier',
+      kicker: 'www.mahi-group.com · 2026 Corporate Dossier',
       headline: 'Download the Mahi Group India Brochure (PDF)',
       description:
         'Share our complete 3-page executive brochure with your procurement, real estate, or corporate leadership team—covering North Bangalore land parcels, manpower SLAs, luxury car imports, air-cargo logistics, and ISO 9001:2015 certifications.',
@@ -2276,6 +2278,7 @@ const TRANSLATIONS: Record<Language, TranslationBundle> = {
     },
     hero: {
       kickerBrand: 'माही ग्रुप · माही एंटरप्राइजेज',
+      kickerEntities: 'माही एंटरप्राइजेज · नजमत अल नजोम ट्रेडिंग LLC दुबई',
       headline: 'निर्णायक निष्पादन के लिए निर्मित माही ग्रुप कॉर्पोरेट कैटलॉग।',
       description:
         'माही एंटरप्राइजेज के अंतर्गत संचालित माही ग्रुप औद्योगिक संचालकों, वैश्विक आयातकों, कॉर्पोरेट ग्राहकों और निजी खरीदारों के साथ मिलकर प्रमाणित जनशक्ति, ताज़ा कृषि निर्यात, सत्यापित रियल एस्टेट और इम्पोर्टेड लग्जरी कार सेवाएं प्रदान करता है।',
@@ -3126,7 +3129,7 @@ const TRANSLATIONS: Record<Language, TranslationBundle> = {
       ],
     },
     reviews: {
-      kicker: 'www.mahigroup.com · सत्यापित ग्राहक समीक्षाएं',
+      kicker: 'www.mahi-group.com · सत्यापित ग्राहक समीक्षाएं',
       headline: 'सभी सेवाओं में 20 फाइव-स्टार ग्राहक समीक्षाएं',
       subtext:
         'वैश्विक सब्जी व फल आयातकों, कॉर्पोरेट वाहन खरीदारों, औद्योगिक प्लांट प्रमुखों और वाणिज्यिक रियल एस्टेट ग्राहकों की सत्यापित 5.0-रेटेड प्रतिक्रिया।',
@@ -3159,7 +3162,7 @@ const TRANSLATIONS: Record<Language, TranslationBundle> = {
       clickToInspectHint: 'पूर्ण प्रमाणपत्र देखने के लिए क्लिक करें',
     },
     vegCerts: {
-      kicker: 'www.mahigroup.com · माही एक्सपोर्ट्स ISO 9001:2015 एवं कृषि पुरस्कार',
+      kicker: 'www.mahi-group.com · माही एक्सपोर्ट्स ISO 9001:2015 एवं कृषि पुरस्कार',
       headline: 'माही एक्सपोर्ट्स ISO 9001:2015 और सब्जी निर्यात प्रमाणपत्र',
       requestQuote: 'सब्जी निर्यात कोटेशन मांगें',
       inspectOfficial: 'आधिकारिक प्रमाणपत्र देखें',
@@ -3214,7 +3217,7 @@ const TRANSLATIONS: Record<Language, TranslationBundle> = {
       },
     },
     brochure: {
-      kicker: 'www.mahigroup.com · 2026 कॉर्पोरेट डोजियर',
+      kicker: 'www.mahi-group.com · 2026 कॉर्पोरेट डोजियर',
       headline: 'माही ग्रुप इंडिया ब्रोशर डाउनलोड करें (PDF)',
       description:
         'अपनी खरीद, रियल एस्टेट या कॉर्पोरेट टीम के साथ हमारा 3-पृष्ठ का आधिकारिक ब्रोशर साझा करें—जिसमें उत्तर बेंगलुरु भूमि पार्सल, मैनपावर SLA, लग्जरी कार आयात, एयर-कार्गो लॉजिस्टिक्स और ISO 9001:2015 प्रमाणपत्र शामिल हैं।',
@@ -3632,6 +3635,7 @@ const TRANSLATIONS: Record<Language, TranslationBundle> = {
     },
     hero: {
       kickerBrand: 'مجموعة ماهي · ماهي إنتربرايزس',
+      kickerEntities: 'ماهي إنتربرايزس · نجمة النجوم للتجارة ذ.م.م دبي',
       headline: 'كتالوج مجموعة ماهي المؤسسي المصمم للتنفيذ الحاسم.',
       description:
         'تحت مظلة ماهي إنتربرايزس، تتعاون مجموعة ماهي مع المشغلين الصناعيين والمستوردين العالميين والشركات والمشترين لتقديم قوى عاملة معتمدة، وصادرات المنتجات الطازجة، والعقارات الموثقة، والسيارات الفاخرة المستوردة تحت قيادة واحدة مسؤولة.',
@@ -4483,7 +4487,7 @@ const TRANSLATIONS: Record<Language, TranslationBundle> = {
       ],
     },
     reviews: {
-      kicker: 'www.mahigroup.com · آراء عملاء موثقة',
+      kicker: 'www.mahi-group.com · آراء عملاء موثقة',
       headline: '20 تقييم خمس نجوم من العملاء عبر جميع الخدمات',
       subtext:
         'تقييمات 5.0 موثقة من مستوردي الخضروات والفواكه العالميين ومشتري السيارات التنفيذية ومديري المصانع والشركات العقارية.',
@@ -4516,7 +4520,7 @@ const TRANSLATIONS: Record<Language, TranslationBundle> = {
       clickToInspectHint: 'انقر لفتح الشهادة الكاملة',
     },
     vegCerts: {
-      kicker: 'www.mahigroup.com · شهادة ISO 9001:2015 لماهي إكسبورتس وجوائز التصدير',
+      kicker: 'www.mahi-group.com · شهادة ISO 9001:2015 لماهي إكسبورتس وجوائز التصدير',
       headline: 'شهادة ISO 9001:2015 لماهي إكسبورتس وشهادات تصدير الخضروات',
       requestQuote: 'طلب عرض سعر لتصدير الخضروات',
       inspectOfficial: 'عرض الشهادة الرسمية',
@@ -4571,7 +4575,7 @@ const TRANSLATIONS: Record<Language, TranslationBundle> = {
       },
     },
     brochure: {
-      kicker: 'www.mahigroup.com · الملف التعريفي 2026',
+      kicker: 'www.mahi-group.com · الملف التعريفي 2026',
       headline: 'تحميل كتيب مجموعة ماهي الهند (PDF)',
       description:
         'شارك كتيبنا التنفيذي الكامل المكون من 3 صفحات مع فريق المشتريات أو العقارات أو الإدارة—ويشمل أراضي شمال بنغالور، واتفاقيات القوى العاملة، واستيراد السيارات الفاخرة، والشحن الجوي، وشهادات ISO 9001:2015.',

@@ -221,6 +221,22 @@ export const REAL_ESTATE_BDM_CONTACT: DivisionAdditionalContact & {
     'https://wa.me/918431761023?text=Hello%20Nishath%20Sultana%2C%20I%20would%20like%20to%20inquire%20about%20Real%20Estate%20%26%20Land%20Advisory%20with%20Mahi%20Group.',
 };
 
+export const REAL_ESTATE_SALES_HEAD_CONTACT: DivisionAdditionalContact & {
+  phoneDisplay: string;
+  phoneHref: string;
+  whatsappUrl: string;
+} = {
+  name: 'Manu',
+  role: 'Commercial and Land Sales Team Head',
+  phoneDisplay: '+91 99457 75198',
+  phoneHref: 'tel:+919945775198',
+  email: 'info@mahi-group.com',
+  whatsappUrl: buildWhatsAppUrl(
+    'tel:+919945775198',
+    'Hello Manu, I would like to inquire about Commercial and Land Sales with Mahi Group Real Estate.'
+  ),
+};
+
 export const EXPORTS_LEGAL_ADVISOR_CONTACT: DivisionAdditionalContact & {
   phoneDisplay: string;
   phoneHref: string;
@@ -258,8 +274,8 @@ export const DUBAI_OFFICE_CONTACT = {
   ),
 };
 
-export const WEBSITE_DOMAIN = 'www.mahigroup.com';
-export const WEBSITE_URL = 'https://www.mahigroup.com';
+export const WEBSITE_DOMAIN = 'www.mahi-group.com';
+export const WEBSITE_URL = 'https://www.mahi-group.com';
 
 export const ISO_CERTIFICATE_DATA = {
   standard: 'ISO 9001:2015',
@@ -494,7 +510,7 @@ export const VEGETABLE_EXPORT_CERTIFICATIONS: VegetableExportCertification[] = [
       'Vine Tomatoes, Red Onions, Tender Okra, G4 Green Chilies, Bell Peppers & French Beans',
     corridors: 'Kempegowda Air Cargo (BLR) · Dubai (DXB / Jebel Ali) · GCC & Europe',
     scope:
-      'Authorized merchant-exporter registration awarded to Mahi Enterprises (Mahi Group · www.mahigroup.com) for procurement, cold-room grading, ventilated export packing, and international air and reefer sea export of fresh vegetables.',
+      'Authorized merchant-exporter registration awarded to Mahi Enterprises (Mahi Group · www.mahi-group.com) for procurement, cold-room grading, ventilated export packing, and international air and reefer sea export of fresh vegetables.',
     highlights: [
       'Authorized fresh vegetable export house verified under GSTIN 29AEOPI0540M',
       'Direct packhouse-to-airport cold-chain clearance from Bangalore Rural',
@@ -676,7 +692,7 @@ export const DIVISIONS: DivisionInfo[] = [
     coverage: 'Bangalore, NH-44 Corridor & Growth Suburbs',
     primaryActionLabel: 'Explore Bangalore Lands & Properties',
     contactPerson: REAL_ESTATE_CONTACT,
-    additionalContacts: [REAL_ESTATE_BDM_CONTACT],
+    additionalContacts: [REAL_ESTATE_BDM_CONTACT, REAL_ESTATE_SALES_HEAD_CONTACT],
   },
   {
     id: 'premium-cars',
@@ -2892,8 +2908,26 @@ export const TEAM_MEMBERS: TeamMember[] = [
       'Manages investor relations, commercial land buyer mandates, Aerospace Park plot advisory, and corporate leasing partnerships.',
   },
   {
-    id: 'shahid-pasha',
+    id: 'manu-real-estate',
     index: '05',
+    initials: 'MN',
+    name: REAL_ESTATE_SALES_HEAD_CONTACT.name,
+    role: REAL_ESTATE_SALES_HEAD_CONTACT.role,
+    department: 'Commercial Assets & Land Sales',
+    division: 'real-estate',
+    tier: 'Department Lead',
+    reportsTo: 'Chetan Kumar & Managing Director',
+    location: 'Bangalore, India',
+    phoneDisplay: REAL_ESTATE_SALES_HEAD_CONTACT.phoneDisplay,
+    phoneHref: REAL_ESTATE_SALES_HEAD_CONTACT.phoneHref,
+    email: REAL_ESTATE_SALES_HEAD_CONTACT.email,
+    whatsappUrl: REAL_ESTATE_SALES_HEAD_CONTACT.whatsappUrl,
+    scopeSummary:
+      'Leads commercial property transactions, highway corridor land sales, site inspections, and buyer-side negotiations across Bangalore.',
+  },
+  {
+    id: 'shahid-pasha',
+    index: '06',
     initials: 'SP',
     name: PREMIUM_CARS_CONTACT.name,
     role: 'Head · Premium Cars & Fleet Logistics',
@@ -2911,7 +2945,7 @@ export const TEAM_MEMBERS: TeamMember[] = [
   },
   {
     id: 'sunil-g',
-    index: '06',
+    index: '07',
     initials: 'SG',
     name: EXPORTS_LEGAL_ADVISOR_CONTACT.name,
     role: EXPORTS_LEGAL_ADVISOR_CONTACT.role,

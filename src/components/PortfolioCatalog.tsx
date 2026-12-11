@@ -18,6 +18,7 @@ import {
   Layers,
   LayoutGrid,
   Maximize2,
+  MessageCircle,
   MessageSquare,
   Phone,
   Printer,
@@ -29,6 +30,9 @@ import {
   Zap,
 } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { isComparableCatalogVehicle } from '../utils/vehicleCompareCatalog';
+import { PREMIUM_CARS_COMPARE_COPY } from './premiumCarsCompareCopy';
+import { PREMIUM_CARS_PRICE_ALERT_COPY } from './premiumCarsPriceAlertCopy';
 import {
   CATALOG_ITEMS,
   CatalogDivision,
@@ -39,6 +43,7 @@ import {
   PREMIUM_CARS_CONTACT,
   REAL_ESTATE_BDM_CONTACT,
   REAL_ESTATE_CONTACT,
+  REAL_ESTATE_SALES_HEAD_CONTACT,
 } from '../data/enterpriseData';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useCurrency } from '../currency/CurrencyContext';
@@ -62,6 +67,7 @@ import { CurrencyToggle } from './CurrencyToggle';
 import { Car360CameraModal } from './Car360CameraModal';
 import { CarDetail360Viewer } from './CarDetail360Viewer';
 import { PortfolioCatalogSlider } from './PortfolioCatalogSlider';
+import { PriceDropAlertButtonBadge } from './PriceDropAlertButtonBadge';
 import { RealEstateWalkthroughModal } from './RealEstateWalkthroughModal';
 import { ResilientImage } from './ResilientImage';
 import {
@@ -130,6 +136,11 @@ interface PortfolioCatalogProps {
   onOpenLiveChat?: (division: CatalogDivision) => void;
   inspectedItem?: CatalogItem | null;
   onClearInspectedItem?: () => void;
+  onOpenVehicleCompare?: (vehicleIds?: string[]) => void;
+  comparedVehicleCount?: number;
+  onOpenPriceDropAlerts?: (presetVehicleId?: string) => void;
+  hasActivePriceAlert?: boolean;
+  newPriceReductionCount?: number;
 }
 
 const FILTER_OPTIONS: { id: CatalogFilter; label: string }[] = [
@@ -148,6 +159,11 @@ export function PortfolioCatalog({
   onOpenLiveChat,
   inspectedItem,
   onClearInspectedItem,
+  onOpenVehicleCompare,
+  comparedVehicleCount = 0,
+  onOpenPriceDropAlerts,
+  hasActivePriceAlert = false,
+  newPriceReductionCount = 0,
 }: PortfolioCatalogProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchScope, setSearchScope] = useState<CatalogSearchScope>('all');
@@ -1137,6 +1153,52 @@ export function PortfolioCatalog({
                     </>
                   )}
                 </span>
+                <span aria-hidden="true" className="text-[#9A5B13] dark:text-[#D69E56]">
+                  |
+                </span>
+                <span className="inline-flex flex-wrap items-center gap-1.5">
+                  <span className="text-[#525866] dark:text-[#CBD1DB]">
+                    {REAL_ESTATE_SALES_HEAD_CONTACT.role}:
+                  </span>
+                  <span className="font-semibold dark:text-white">
+                    {REAL_ESTATE_SALES_HEAD_CONTACT.name}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <a
+                    href={REAL_ESTATE_SALES_HEAD_CONTACT.phoneHref}
+                    dir="ltr"
+                    className="inline-flex items-center gap-1 font-mono font-semibold text-[#121417] dark:text-[#F7F7F4] hover:text-[#9A5B13] dark:hover:text-[#F2B766] transition-colors tabular-nums"
+                  >
+                    <Phone className="w-3 h-3 text-[#9A5B13] dark:text-[#F2B766]" aria-hidden="true" />
+                    <span>{REAL_ESTATE_SALES_HEAD_CONTACT.phoneDisplay}</span>
+                  </a>
+                  <span aria-hidden="true">·</span>
+                  <a
+                    href={`mailto:${REAL_ESTATE_SALES_HEAD_CONTACT.email}`}
+                    className="font-mono font-medium text-[#9A5B13] dark:text-[#F2B766] hover:text-[#121417] dark:hover:text-white transition-colors"
+                  >
+                    {REAL_ESTATE_SALES_HEAD_CONTACT.email}
+                  </a>
+                  <a
+                    href={REAL_ESTATE_SALES_HEAD_CONTACT.whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="dark-keep-bg dark-keep-text inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#126032] hover:bg-[#0D4A26] text-[11px] font-semibold text-white transition-colors whitespace-nowrap"
+                  >
+                    <MessageCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    <span>{t.teamDirectory.whatsappAction}</span>
+                  </a>
+                  {onOpenLiveChat && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenLiveChat('real-estate')}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FAF7F0] dark:bg-[#22262E] border border-[#9A5B13]/45 dark:border-[#D69E56]/55 hover:border-[#9A5B13] dark:hover:border-[#F2B766] text-[11px] font-semibold text-[#121417] dark:text-[#F7F7F4] transition-colors cursor-pointer"
+                    >
+                      <MessageSquare className="w-3 h-3 text-[#9A5B13] dark:text-[#F2B766]" aria-hidden="true" />
+                      <span>{t.footer.liveChat}</span>
+                    </button>
+                  )}
+                </span>
               </div>
             )}
             {activeFilter === 'premium-cars' && (
@@ -1158,6 +1220,66 @@ export function PortfolioCatalog({
                   <Phone className="w-3.5 h-3.5 text-[#9A5B13] dark:text-[#F2B766]" aria-hidden="true" />
                   <span>{PREMIUM_CARS_CONTACT.phoneDisplay}</span>
                 </a>
+                {onOpenVehicleCompare && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenVehicleCompare()}
+                    className="print:hidden inline-flex items-center gap-1.5 px-2.5 py-1 min-h-[30px] rounded-md bg-[#FAF7F0] dark:bg-[#221E17] border border-[#9A5B13]/50 dark:border-[#D69E56]/60 hover:border-[#9A5B13] dark:hover:border-[#F2B766] text-[11px] font-semibold text-[#9A5B13] dark:text-[#F2B766] transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    <Scale className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>
+                      {(PREMIUM_CARS_COMPARE_COPY[language] ?? PREMIUM_CARS_COMPARE_COPY.en).triggerLabel}
+                    </span>
+                    {comparedVehicleCount > 0 && (
+                      <span className="font-mono tabular-nums">({comparedVehicleCount})</span>
+                    )}
+                  </button>
+                )}
+                {onOpenPriceDropAlerts && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenPriceDropAlerts()}
+                    aria-label={
+                      newPriceReductionCount > 0
+                        ? `${
+                            hasActivePriceAlert
+                              ? (PREMIUM_CARS_PRICE_ALERT_COPY[language] ?? PREMIUM_CARS_PRICE_ALERT_COPY.en)
+                                  .triggerActiveLabel
+                              : (PREMIUM_CARS_PRICE_ALERT_COPY[language] ?? PREMIUM_CARS_PRICE_ALERT_COPY.en)
+                                  .triggerLabel
+                          } — ${(PREMIUM_CARS_PRICE_ALERT_COPY[language] ?? PREMIUM_CARS_PRICE_ALERT_COPY.en).priceDropBadgeAria(newPriceReductionCount)}`
+                        : undefined
+                    }
+                    className={`relative print:hidden inline-flex items-center gap-1.5 px-2.5 py-1 min-h-[30px] rounded-md border text-[11px] font-semibold transition-all duration-200 whitespace-nowrap cursor-pointer ${
+                      newPriceReductionCount > 0
+                        ? 'text-[#B42318] dark:text-[#FCA5A5] bg-[#FEF2F2] dark:bg-[#2A1517] border-[#DC2626]/65 dark:border-[#F87171]/60 shadow-[0_0_16px_-4px_rgba(220,38,38,0.4)] dark:shadow-[0_0_18px_-4px_rgba(248,113,113,0.42)]'
+                        : hasActivePriceAlert
+                          ? 'text-[#1E6B43] dark:text-[#5BD68D] bg-[#F0F9F4] dark:bg-[#13261C] border-[#1E6B43]/50'
+                          : 'text-[#121417] dark:text-[#F7F7F4] bg-white dark:bg-[#16191D] border-[#D9D8D0] dark:border-[#343942] hover:border-[#9A5B13] dark:hover:border-[#D69E56]'
+                    }`}
+                  >
+                    {hasActivePriceAlert ? (
+                      <BellRing className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <Bell
+                        className={`w-3.5 h-3.5 shrink-0 ${
+                          newPriceReductionCount > 0
+                            ? 'text-[#DC2626] dark:text-[#FCA5A5]'
+                            : 'text-[#9A5B13] dark:text-[#F2B766]'
+                        }`}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span>
+                      {hasActivePriceAlert
+                        ? (PREMIUM_CARS_PRICE_ALERT_COPY[language] ?? PREMIUM_CARS_PRICE_ALERT_COPY.en)
+                            .triggerActiveLabel
+                        : (PREMIUM_CARS_PRICE_ALERT_COPY[language] ?? PREMIUM_CARS_PRICE_ALERT_COPY.en)
+                            .triggerLabel}
+                    </span>
+                    <PriceDropAlertButtonBadge count={newPriceReductionCount} />
+                  </button>
+                )}
               </div>
             )}
             {activeFilter === 'exports' && (
@@ -1303,7 +1425,17 @@ export function PortfolioCatalog({
                 <button
                   type="button"
                   disabled={compareItems.length < 2}
-                  onClick={() => setCompareModalOpen(true)}
+                  onClick={() => {
+                    if (
+                      onOpenVehicleCompare &&
+                      compareItems.length >= 2 &&
+                      compareItems.every(isComparableCatalogVehicle)
+                    ) {
+                      onOpenVehicleCompare(compareItems.map((c) => c.id));
+                    } else {
+                      setCompareModalOpen(true);
+                    }
+                  }}
                   className={`inline-flex items-center gap-1.5 px-4 py-2 min-h-[36px] text-xs font-semibold rounded-md transition-colors whitespace-nowrap tabular-nums ${
                     compareItems.length >= 2
                       ? 'bg-[#121417] hover:bg-[#9A5B13] dark:bg-[#D69E56] dark:hover:bg-[#E5B06B] text-white dark:text-[#121417] cursor-pointer'
@@ -1854,6 +1986,48 @@ export function PortfolioCatalog({
                           {REAL_ESTATE_CONTACT.email}
                         </a>
                       </div>
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-[#525866] dark:text-[#CBD1DB]">
+                        <span>{REAL_ESTATE_SALES_HEAD_CONTACT.role}:</span>
+                        <span className="font-semibold text-[#121417] dark:text-[#F7F7F4]">
+                          {REAL_ESTATE_SALES_HEAD_CONTACT.name}
+                        </span>
+                        <a
+                          href={REAL_ESTATE_SALES_HEAD_CONTACT.phoneHref}
+                          dir="ltr"
+                          className="inline-flex items-center gap-1 font-mono font-semibold text-[#121417] dark:text-[#F7F7F4] hover:text-[#9A5B13] dark:hover:text-[#F2B766] tabular-nums"
+                        >
+                          <Phone className="w-3 h-3 text-[#9A5B13] dark:text-[#F2B766]" aria-hidden="true" />
+                          <span>{REAL_ESTATE_SALES_HEAD_CONTACT.phoneDisplay}</span>
+                        </a>
+                        <a
+                          href={`mailto:${REAL_ESTATE_SALES_HEAD_CONTACT.email}`}
+                          className="font-mono text-[#9A5B13] dark:text-[#F2B766] hover:text-[#121417] dark:hover:text-white"
+                        >
+                          {REAL_ESTATE_SALES_HEAD_CONTACT.email}
+                        </a>
+                        <a
+                          href={REAL_ESTATE_SALES_HEAD_CONTACT.whatsappUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="dark-keep-bg dark-keep-text inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#126032] hover:bg-[#0D4A26] text-[11px] font-semibold text-white transition-colors whitespace-nowrap"
+                        >
+                          <MessageCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
+                          <span>{t.teamDirectory.whatsappAction}</span>
+                        </a>
+                        {onOpenLiveChat && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              handleCloseInspectedModal();
+                              onOpenLiveChat('real-estate');
+                            }}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FAF7F0] dark:bg-[#22262E] border border-[#9A5B13]/45 dark:border-[#D69E56]/55 hover:border-[#9A5B13] dark:hover:border-[#F2B766] text-[11px] font-semibold text-[#121417] dark:text-[#F7F7F4] transition-colors cursor-pointer"
+                          >
+                            <MessageSquare className="w-3 h-3 text-[#9A5B13] dark:text-[#F2B766]" aria-hidden="true" />
+                            <span>{t.footer.liveChat}</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
                   )}
                   {selectedItem.division === 'exports' && (
@@ -2197,7 +2371,17 @@ export function PortfolioCatalog({
 
               <button
                 type="button"
-                onClick={() => setCompareModalOpen(true)}
+                onClick={() => {
+                  if (
+                    onOpenVehicleCompare &&
+                    compareItems.length >= 2 &&
+                    compareItems.every(isComparableCatalogVehicle)
+                  ) {
+                    onOpenVehicleCompare(compareItems.map((c) => c.id));
+                  } else {
+                    setCompareModalOpen(true);
+                  }
+                }}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[36px] text-xs font-semibold text-[#121417] bg-[#D69E56] hover:bg-[#E5B06B] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
                 <Scale className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />

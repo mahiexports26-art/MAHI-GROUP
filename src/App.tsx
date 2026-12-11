@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Briefcase,
   FileText,
@@ -38,10 +38,35 @@ import {
 } from './components/IsoCertificateSection';
 import { VegetableExportCertifications } from './components/VegetableExportCertifications';
 import { PremiumBrochureSection } from './components/PremiumBrochureSection';
+import { ServicesSummaryPdfModal } from './components/ServicesSummaryPdfModal';
+import { ClientPortalModal } from './components/ClientPortalModal';
 import { CareersSection } from './components/CareersSection';
 import { ConsultationDesk, InquiryDivision } from './components/ConsultationDesk';
 import { CarBookingPaymentModal } from './components/CarBookingPaymentModal';
+import {
+  MAX_COMPARED_VEHICLES,
+  PremiumCarsCompareModal,
+} from './components/PremiumCarsCompareModal';
+import { PremiumCarsPriceDropModal } from './components/PremiumCarsPriceDropModal';
 import { CarBookingTarget } from './utils/carBookingTypes';
+import {
+  PRICE_ALERTS_EVENT,
+  PRICE_REDUCTIONS_EVENT,
+  VehiclePriceReductionEntry,
+  acknowledgePriceReductions,
+  detectAndRecordVehiclePriceReductions,
+  loadPriceDropSubscription,
+  loadUnacknowledgedPriceReductions,
+} from './utils/priceDropAlerts';
+import {
+  loadPriceDropAudioChimeEnabled,
+  playPriceDropChime,
+} from './audio/priceDropChime';
+import {
+  ComparableVehicle,
+  DEFAULT_COMPARED_VEHICLE_IDS,
+  buildBaseComparableVehicles,
+} from './utils/vehicleCompareCatalog';
 import { Footer } from './components/Footer';
 import { LiveChatWidget } from './components/LiveChatWidget';
 import {
@@ -194,11 +219,125 @@ function AppContent() {
   );
   const [liveChatOpen, setLiveChatOpen] = useState(false);
   const [liveChatDivision, setLiveChatDivision] = useState<DivisionId | null>(null);
+  const [servicesPdfOpen, setServicesPdfOpen] = useState(false);
+  const [servicesPdfInitialDivision, setServicesPdfInitialDivision] =
+    useState<DivisionId | null>(null);
+  const [clientPortalOpen, setClientPortalOpen] = useState(false);
+  const [isPortalAuthenticated, setIsPortalAuthenticated] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [navbarSearchSignal, setNavbarSearchSignal] = useState(0);
   const [bookingCarTarget, setBookingCarTarget] = useState<CarBookingTarget | null>(null);
+  const [carCompareOpen, setCarCompareOpen] = useState(false);
+  const [priceAlertModalOpen, setPriceAlertModalOpen] = useState(false);
+  const [priceAlertPresetVehicleId, setPriceAlertPresetVehicleId] = useState<string | null>(null);
+  const [hasActivePriceAlert, setHasActivePriceAlert] = useState<boolean>(() =>
+    Boolean(loadPriceDropSubscription())
+  );
+  const [detectedPriceReductions, setDetectedPriceReductions] = useState<
+    VehiclePriceReductionEntry[]
+  >(() => loadUnacknowledgedPriceReductions());
+  const [comparedVehicleIds, setComparedVehicleIds] = useState<string[]>(
+    DEFAULT_COMPARED_VEHICLE_IDS
+  );
+  const [uploadedComparableVehicles, setUploadedComparableVehicles] = useState<
+    ComparableVehicle[]
+  >([]);
   const [isUrgentCallback, setIsUrgentCallback] = useState(false);
   const [urgentCallbackSignal, setUrgentCallbackSignal] = useState(0);
+
+  useEffect(() => {
+    const syncAlertState = () => {
+      setHasActivePriceAlert(Boolean(loadPriceDropSubscription()));
+    };
+    window.addEventListener(PRICE_ALERTS_EVENT, syncAlertState);
+    window.addEventListener('storage', syncAlertState);
+    return () => {
+      window.removeEventListener(PRICE_ALERTS_EVENT, syncAlertState);
+      window.removeEventListener('storage', syncAlertState);
+    };
+  }, []);
+
+  const baseComparableVehicles = useMemo(() => buildBaseComparableVehicles(), []);
+  const allComparableVehicles = useMemo(
+    () => [...uploadedComparableVehicles, ...baseComparableVehicles],
+    [uploadedComparableVehicles, baseComparableVehicles]
+  );
+
+  const seenReductionKeysRef = useRef<Set<string>>(
+    new Set(
+      loadUnacknowledgedPriceReductions().map(
+        (entry) => `${entry.vehicleId}:${entry.newPriceInr}:${entry.detectedAtIso}`
+      )
+    )
+  );
+
+  useEffect(() => {
+    const syncReductions = () => {
+      const nextReductions = detectAndRecordVehiclePriceReductions(allComparableVehicles);
+      const nextKeys = new Set(
+        nextReductions.map(
+          (entry) => `${entry.vehicleId}:${entry.newPriceInr}:${entry.detectedAtIso}`
+        )
+      );
+      const hasBrandNewDrop = Array.from(nextKeys).some(
+        (key) => !seenReductionKeysRef.current.has(key)
+      );
+      seenReductionKeysRef.current = nextKeys;
+      setDetectedPriceReductions(nextReductions);
+
+      if (hasBrandNewDrop && loadPriceDropAudioChimeEnabled()) {
+        playPriceDropChime();
+      }
+    };
+    syncReductions();
+    window.addEventListener(PRICE_REDUCTIONS_EVENT, syncReductions);
+    window.addEventListener('storage', syncReductions);
+    window.addEventListener('focus', syncReductions);
+    return () => {
+      window.removeEventListener(PRICE_REDUCTIONS_EVENT, syncReductions);
+      window.removeEventListener('storage', syncReductions);
+      window.removeEventListener('focus', syncReductions);
+    };
+  }, [allComparableVehicles]);
+
+  const handleOpenVehicleCompare = useCallback((presetIds?: string[]) => {
+    if (presetIds && presetIds.length > 0) {
+      setComparedVehicleIds(presetIds.slice(0, MAX_COMPARED_VEHICLES));
+    }
+    setCarCompareOpen(true);
+  }, []);
+
+  const handleOpenPriceDropAlerts = useCallback((presetVehicleId?: string) => {
+    setPriceAlertPresetVehicleId(presetVehicleId ?? null);
+    setPriceAlertModalOpen(true);
+  }, []);
+
+  const handleAcknowledgePriceReductions = useCallback(() => {
+    seenReductionKeysRef.current = new Set();
+    acknowledgePriceReductions();
+    setDetectedPriceReductions([]);
+  }, []);
+
+  const handleClosePriceDropModal = useCallback(() => {
+    setPriceAlertModalOpen(false);
+    if (detectedPriceReductions.length > 0) {
+      seenReductionKeysRef.current = new Set();
+      acknowledgePriceReductions();
+      setDetectedPriceReductions([]);
+    }
+  }, [detectedPriceReductions.length]);
+
+  const handleToggleCompareVehicle = useCallback((vehicleId: string) => {
+    setComparedVehicleIds((prev) => {
+      if (prev.includes(vehicleId)) {
+        return prev.filter((id) => id !== vehicleId);
+      }
+      if (prev.length >= MAX_COMPARED_VEHICLES) {
+        return [...prev.slice(1), vehicleId];
+      }
+      return [...prev, vehicleId];
+    });
+  }, []);
 
   const [peopleHubTab, setPeopleHubTab] = useState<PeopleHubTab>('leadership');
   const [proofHubTab, setProofHubTab] = useState<ProofHubTab>('track-record');
@@ -209,6 +348,11 @@ function AppContent() {
       setLiveChatDivision(division);
     }
     setLiveChatOpen(true);
+  };
+
+  const openServicesPdfModal = (division?: DivisionId) => {
+    setServicesPdfInitialDivision(division ?? null);
+    setServicesPdfOpen(true);
   };
 
   const activateTargetContexts = useCallback((id: string): boolean => {
@@ -261,25 +405,48 @@ function AppContent() {
 
   const scrollToSection = useCallback(
     (id: string) => {
+      const reduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      const behavior: ScrollBehavior = reduced ? 'auto' : 'smooth';
+
       if (id === 'top') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({ top: 0, behavior });
         return;
       }
 
       const switched = activateTargetContexts(id);
-      const performScroll = () => {
+      const scrollWithOffset = (el: HTMLElement) => {
+        const targetEl =
+          el.offsetHeight > 0
+            ? el.closest<HTMLElement>('[data-section-hub="true"]') ?? el
+            : el.parentElement ?? el;
+        const headerEl = document.querySelector<HTMLElement>('header[data-primary-navbar="true"]');
+        const headerHeight = headerEl?.getBoundingClientRect().height ?? 98;
+        const targetTop = Math.max(
+          0,
+          targetEl.getBoundingClientRect().top + window.scrollY - headerHeight - 4
+        );
+        window.scrollTo({ top: targetTop, behavior });
+      };
+
+      const attemptScroll = (retriesLeft: number) => {
         const el = document.getElementById(id);
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (el && (el.offsetHeight > 0 || el.closest('[data-section-hub="true"]'))) {
+          scrollWithOffset(el);
+          return;
+        }
+        if (retriesLeft > 0) {
+          window.setTimeout(() => attemptScroll(retriesLeft - 1), 90);
         }
       };
 
       if (switched) {
         window.requestAnimationFrame(() => {
-          window.setTimeout(performScroll, 65);
+          window.setTimeout(() => attemptScroll(4), 60);
         });
       } else {
-        performScroll();
+        attemptScroll(1);
       }
     },
     [activateTargetContexts]
@@ -474,6 +641,8 @@ function AppContent() {
               isMobileDrawerOpen={mobileDrawerOpen}
               onToggleMobileDrawer={() => setMobileDrawerOpen((prev) => !prev)}
               externalSearchSignal={navbarSearchSignal}
+              onOpenClientPortal={() => setClientPortalOpen(true)}
+              isPortalAuthenticated={isPortalAuthenticated}
             />
 
             {/* Print-Only Corporate Masthead (Navbar is hidden in print) */}
@@ -501,7 +670,7 @@ function AppContent() {
                   Dubai ({DUBAI_OFFICE_CONTACT.company}): {DUBAI_OFFICE_CONTACT.phoneDisplay}
                 </div>
                 <div className="text-[#9A5B13] font-semibold">
-                  {DIRECTOR_CONTACT.email} · www.mahigroup.com
+                  {DIRECTOR_CONTACT.email} · www.mahi-group.com
                 </div>
               </div>
             </header>
@@ -510,6 +679,8 @@ function AppContent() {
               <HeroSection
                 onPrimaryAction={() => scrollToSection('contact')}
                 onExploreDivisions={() => scrollToSection('divisions')}
+                onOpenServicesPdf={() => openServicesPdfModal()}
+                onOpenClientPortal={() => setClientPortalOpen(true)}
               />
 
               <GoldSectionDivider revealed />
@@ -542,6 +713,12 @@ function AppContent() {
                   onInquireItem={handleInquireItem}
                   onBookCarPackage={setBookingCarTarget}
                   onOpenLiveChat={openLiveChatFor}
+                  onOpenServicesPdf={openServicesPdfModal}
+                  onOpenVehicleCompare={handleOpenVehicleCompare}
+                  comparedVehicleCount={comparedVehicleIds.length}
+                  onOpenPriceDropAlerts={handleOpenPriceDropAlerts}
+                  hasActivePriceAlert={hasActivePriceAlert}
+                  newPriceReductionCount={detectedPriceReductions.length}
                 />
               </AnimatedSection>
 
@@ -565,6 +742,11 @@ function AppContent() {
                   onOpenLiveChat={openLiveChatFor}
                   inspectedItem={inspectedCatalogItem}
                   onClearInspectedItem={() => setInspectedCatalogItem(null)}
+                  onOpenVehicleCompare={handleOpenVehicleCompare}
+                  comparedVehicleCount={comparedVehicleIds.length}
+                  onOpenPriceDropAlerts={handleOpenPriceDropAlerts}
+                  hasActivePriceAlert={hasActivePriceAlert}
+                  newPriceReductionCount={detectedPriceReductions.length}
                 />
               </AnimatedSection>
 
@@ -573,6 +755,13 @@ function AppContent() {
                   onInquireVehicle={handleInquireItem}
                   onBookVehicle={setBookingCarTarget}
                   onOpenLiveChat={openLiveChatFor}
+                  comparedVehicleIds={comparedVehicleIds}
+                  onToggleCompareVehicle={handleToggleCompareVehicle}
+                  onOpenVehicleCompare={handleOpenVehicleCompare}
+                  onUploadedVehiclesChange={setUploadedComparableVehicles}
+                  onOpenPriceDropAlerts={handleOpenPriceDropAlerts}
+                  hasActivePriceAlert={hasActivePriceAlert}
+                  newPriceReductionCount={detectedPriceReductions.length}
                 />
               </AnimatedSection>
 
@@ -740,7 +929,10 @@ function AppContent() {
                     />
                   )}
                   {complianceHubTab === 'brochure' && (
-                    <PremiumBrochureSection onOpenLiveChat={openLiveChatFor} />
+                    <PremiumBrochureSection
+                      onOpenLiveChat={openLiveChatFor}
+                      onOpenServicesPdf={openServicesPdfModal}
+                    />
                   )}
                 </CompactSectionHub>
               </AnimatedSection>
@@ -791,12 +983,25 @@ function AppContent() {
                 onApplyForJobs={() => handleApplyForJob()}
                 onRequestCallback={handleRequestUrgentCallback}
                 isCallbackActive={isUrgentCallback}
+                onOpenClientPortal={() => setClientPortalOpen(true)}
               />
             </AnimatedSection>
 
             <IsoCertificateModal
               certificateKind={activeCertificate}
               onClose={() => setActiveCertificate(null)}
+            />
+
+            <ServicesSummaryPdfModal
+              isOpen={servicesPdfOpen}
+              onClose={() => setServicesPdfOpen(false)}
+              initialDivision={servicesPdfInitialDivision}
+            />
+
+            <ClientPortalModal
+              isOpen={clientPortalOpen}
+              onClose={() => setClientPortalOpen(false)}
+              onAuthStateChange={setIsPortalAuthenticated}
             />
 
             <ActivityToast onSelectDivision={handleInquireDivision} />
@@ -837,6 +1042,7 @@ function AppContent() {
               onRequestConsultation={() => scrollToSection('contact')}
               onOpenSearch={() => setNavbarSearchSignal((prev) => prev + 1)}
               onOpenLiveChat={() => setLiveChatOpen(true)}
+              onOpenClientPortal={() => setClientPortalOpen(true)}
               isLiveChatOpen={liveChatOpen}
               activeHubTabs={{
                 people: peopleHubTab,
@@ -849,9 +1055,35 @@ function AppContent() {
               onClose={() => setBookingCarTarget(null)}
               onRequestCustomQuote={handleRequestQuoteFromBooking}
             />
+            <PremiumCarsCompareModal
+              isOpen={carCompareOpen}
+              onClose={() => setCarCompareOpen(false)}
+              allVehicles={allComparableVehicles}
+              selectedIds={comparedVehicleIds}
+              onChangeSelectedIds={setComparedVehicleIds}
+              onBookCar={setBookingCarTarget}
+              onInquireVehicle={handleInquireItem}
+            />
+            <PremiumCarsPriceDropModal
+              isOpen={priceAlertModalOpen}
+              onClose={handleClosePriceDropModal}
+              allVehicles={allComparableVehicles}
+              presetVehicleId={priceAlertPresetVehicleId}
+              detectedReductions={detectedPriceReductions}
+              onAcknowledgeReductions={handleAcknowledgePriceReductions}
+            />
             <GlobalKeyboardShortcuts
               onNavigateSection={scrollToSection}
-              disabled={Boolean(bookingCarTarget || activeCertificate || mobileDrawerOpen || liveChatOpen)}
+              disabled={Boolean(
+                bookingCarTarget ||
+                  carCompareOpen ||
+                  priceAlertModalOpen ||
+                  activeCertificate ||
+                  mobileDrawerOpen ||
+                  liveChatOpen ||
+                  clientPortalOpen ||
+                  servicesPdfOpen
+              )}
             />
     </div>
   );

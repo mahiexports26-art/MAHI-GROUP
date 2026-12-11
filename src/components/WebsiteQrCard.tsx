@@ -124,7 +124,7 @@ export function WebsiteQrCard() {
                 target="_blank"
                 rel="noopener noreferrer"
                 dir="ltr"
-                className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#121417] dark:text-[#F2B766] hover:text-[#9A5B13] dark:hover:text-[#FFD166] transition-colors max-w-full"
+                className="official-website-blink inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold underline underline-offset-2 text-[#9A5B13] dark:text-[#F2B766] hover:text-[#121417] dark:hover:text-[#FFD166] transition-colors max-w-full"
               >
                 <Globe className="w-3.5 h-3.5 text-[#9A5B13] dark:text-[#F2B766] shrink-0" aria-hidden="true" />
                 <span className="truncate">{websiteUrl === WEBSITE_URL ? WEBSITE_DOMAIN : websiteUrl}</span>

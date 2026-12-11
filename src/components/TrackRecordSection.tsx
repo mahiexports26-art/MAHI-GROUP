@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion, useInView, useReducedMotion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   DivisionId,
   TRACK_RECORD_STUDIES,
   TRACK_RECORD_SUMMARY_STATS,
 } from '../data/enterpriseData';
 import { useLanguage } from '../i18n/LanguageContext';
+import { useScrollRevealObserver } from '../utils/useScrollRevealObserver';
 import { LazyImage } from '../utils/useLazyImage';
 import { EngagementTimeline } from './EngagementTimeline';
 import { ReadingTimeBadge } from './ReadingTimeBadge';
@@ -15,6 +16,8 @@ interface AnimatedCountProps {
   prefix?: string;
   suffix?: string;
   durationMs?: number;
+  delayMs?: number;
+  inView?: boolean;
 }
 
 function AnimatedCount({
@@ -22,11 +25,21 @@ function AnimatedCount({
   prefix = '',
   suffix = '',
   durationMs = 1350,
+  delayMs = 0,
+  inView,
 }: AnimatedCountProps) {
-  const ref = useRef<HTMLSpanElement | null>(null);
-  const isInView = useInView(ref, { once: true, amount: 0.35 });
-  const prefersReducedMotion = useReducedMotion();
-  const [displayValue, setDisplayValue] = useState<number>(target);
+  const {
+    ref: observerRef,
+    isInView: selfInView,
+    prefersReducedMotion,
+  } = useScrollRevealObserver<HTMLSpanElement>({
+    threshold: 0.18,
+    rootMargin: '0px 0px -36px 0px',
+  });
+  const isInView = inView ?? selfInView;
+  const [displayValue, setDisplayValue] = useState<number>(() =>
+    prefersReducedMotion ? target : 0,
+  );
   const hasAnimatedRef = useRef(false);
 
   useEffect(() => {
@@ -39,35 +52,47 @@ function AnimatedCount({
     hasAnimatedRef.current = true;
 
     let frameId = 0;
-    const startTime = performance.now();
+    let delayTimer = 0;
 
-    const tick = (now: number) => {
-      const elapsed = now - startTime;
-      const progress = Math.min(elapsed / durationMs, 1);
-      // Smooth cubic ease-out
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setDisplayValue(Math.round(target * eased));
+    const startAnimation = () => {
+      const startTime = performance.now();
+      const tick = (now: number) => {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / durationMs, 1);
+        // Smooth quartic ease-out for luxury deceleration
+        const eased = 1 - Math.pow(1 - progress, 4);
+        setDisplayValue(Math.round(target * eased));
 
-      if (progress < 1) {
-        frameId = requestAnimationFrame(tick);
-      } else {
-        setDisplayValue(target);
-      }
+        if (progress < 1) {
+          frameId = requestAnimationFrame(tick);
+        } else {
+          setDisplayValue(target);
+        }
+      };
+      frameId = requestAnimationFrame(tick);
     };
 
-    setDisplayValue(0);
-    frameId = requestAnimationFrame(tick);
+    if (delayMs > 0) {
+      delayTimer = window.setTimeout(startAnimation, delayMs);
+    } else {
+      startAnimation();
+    }
 
     return () => {
+      if (delayTimer) window.clearTimeout(delayTimer);
       if (frameId) cancelAnimationFrame(frameId);
     };
-  }, [durationMs, isInView, prefersReducedMotion, target]);
+  }, [delayMs, durationMs, isInView, prefersReducedMotion, target]);
+
+  const formattedFinal = `${prefix}${target.toLocaleString('en-US')}${suffix}`;
 
   return (
-    <span ref={ref} className="tabular-nums">
-      {prefix}
-      {displayValue.toLocaleString('en-US')}
-      {suffix}
+    <span ref={observerRef} aria-label={formattedFinal} dir="ltr" className="inline-block tabular-nums">
+      <span aria-hidden="true">
+        {prefix}
+        {displayValue.toLocaleString('en-US')}
+        {suffix}
+      </span>
     </span>
   );
 }
@@ -83,9 +108,14 @@ function CircularProgressRing({
   tone,
   completedWord,
 }: CircularProgressRingProps) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const isInView = useInView(containerRef, { once: true, amount: 0.35 });
-  const prefersReducedMotion = useReducedMotion();
+  const {
+    ref: containerRef,
+    isInView,
+    prefersReducedMotion,
+  } = useScrollRevealObserver<HTMLDivElement>({
+    threshold: 0.2,
+    rootMargin: '0px 0px -32px 0px',
+  });
 
   const size = 104;
   const strokeWidth = 7;
@@ -138,7 +168,7 @@ function CircularProgressRing({
 
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
         <span className="font-mono text-xl font-bold text-white leading-none tabular-nums">
-          <AnimatedCount target={percentage} suffix="%" durationMs={1350} />
+          <AnimatedCount target={percentage} suffix="%" durationMs={1350} inView={isInView} />
         </span>
         <span className="mt-1 text-[9px] font-mono uppercase tracking-[0.08em] text-[#A1A7B3]">
           {completedWord}
@@ -155,9 +185,14 @@ function SlidingProgressBar({
   percentage: number;
   tone: 'gold' | 'emerald';
 }) {
-  const barRef = useRef<HTMLDivElement | null>(null);
-  const isInView = useInView(barRef, { once: true, amount: 0.35 });
-  const prefersReducedMotion = useReducedMotion();
+  const {
+    ref: barRef,
+    isInView,
+    prefersReducedMotion,
+  } = useScrollRevealObserver<HTMLDivElement>({
+    threshold: 0.2,
+    rootMargin: '0px 0px -24px 0px',
+  });
   const clamped = Math.min(100, Math.max(0, percentage));
 
   return (
@@ -191,6 +226,101 @@ function parseNumericMetric(rawValue: string): number {
   return Number.isFinite(digits) ? digits : 0;
 }
 
+const EASE_OUT_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
+
+interface TrackRecordStudyCardProps {
+  study: (typeof TRACK_RECORD_STUDIES)[number];
+  index: number;
+  labels: {
+    challenge: string;
+    execution: string;
+    result: string;
+  };
+}
+
+function TrackRecordStudyCard({ study, index, labels }: TrackRecordStudyCardProps) {
+  const { ref, isInView, prefersReducedMotion } = useScrollRevealObserver<HTMLElement>({
+    threshold: 0.14,
+    rootMargin: '0px 0px -36px 0px',
+  });
+  const numericMetric = parseNumericMetric(study.metricValue);
+
+  return (
+    <motion.article
+      ref={ref}
+      initial={
+        prefersReducedMotion
+          ? { opacity: 1, y: 0, scale: 1 }
+          : { opacity: 0, y: 22, scale: 0.98 }
+      }
+      animate={
+        prefersReducedMotion || isInView
+          ? { opacity: 1, y: 0, scale: 1 }
+          : { opacity: 0, y: 22, scale: 0.98 }
+      }
+      transition={
+        prefersReducedMotion
+          ? { duration: 0 }
+          : { duration: 0.56, delay: index * 0.09, ease: EASE_OUT_EXPO }
+      }
+      className="bg-[#1A1D21] border border-[#2A2E35] rounded-lg p-6 sm:p-7 flex flex-col justify-between"
+    >
+      <div>
+        <div className="flex items-center justify-between gap-2 text-xs text-[#D6DBE3] mb-5">
+          <span className="font-medium text-[#D69E56]">{study.divisionLabel}</span>
+          <span className="tabular-nums">{study.timeframe}</span>
+        </div>
+
+        <div className="pb-5 mb-5 border-b border-[#2A2E35]">
+          <div className="font-mono text-3xl sm:text-4xl font-medium text-white tabular-nums tracking-tight">
+            <AnimatedCount
+              target={numericMetric}
+              durationMs={1200}
+              delayMs={index * 90 + 60}
+              inView={isInView}
+            />
+          </div>
+          <div className="text-xs font-medium text-[#D6DBE3] mt-1">
+            {study.metricUnit}
+          </div>
+        </div>
+
+        <h3 className="font-display text-lg font-semibold text-white leading-snug mb-4">
+          {study.title}
+        </h3>
+
+        <div className="space-y-3 text-sm text-[#E2E5EA] leading-relaxed tracking-[0.01em]">
+          <p>
+            <span className="font-medium text-white">{labels.challenge} </span>
+            {study.beforeState}
+          </p>
+          <p>
+            <span className="font-medium text-white">{labels.execution} </span>
+            {study.intervention}
+          </p>
+          <p>
+            <span className="font-medium text-white">{labels.result} </span>
+            {study.outcome}
+          </p>
+        </div>
+      </div>
+
+      <blockquote className="mt-6 pt-5 border-t border-[#2A2E35]">
+        <p className="text-sm italic text-[#F1F3F6] leading-relaxed mb-3">
+          “{study.quote}”
+        </p>
+        <footer className="text-xs text-[#C7CCD6]">
+          <span className="font-semibold text-white">{study.authorName}</span>
+          <span aria-hidden="true"> · </span>
+          <span>
+            {study.authorRole}, {study.authorOrg}
+          </span>
+        </footer>
+      </blockquote>
+    </motion.article>
+  );
+}
+
 const TRACK_RECORD_BACKDROPS = [
   '/src/assets/images/flight_cargo_widebody_freighter_1795721598776.jpg',
   '/src/assets/images/division_realestate_1795516597239.jpg',
@@ -205,6 +335,11 @@ export function TrackRecordSection({ onStartInquiry }: TrackRecordSectionProps) 
   const { t } = useLanguage();
   const prefersReducedMotion = useReducedMotion();
   const [bgIndex, setBgIndex] = useState(0);
+  const { ref: summaryStripRef, isInView: summaryStripInView } =
+    useScrollRevealObserver<HTMLDivElement>({
+      threshold: 0.16,
+      rootMargin: '0px 0px -40px 0px',
+    });
 
   useEffect(() => {
     if (prefersReducedMotion) return;
@@ -263,17 +398,41 @@ export function TrackRecordSection({ onStartInquiry }: TrackRecordSectionProps) 
           </p>
         </div>
 
-        {/* Scroll-Triggered Count-Up Summary Strip */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 py-5 px-5 mb-6 bg-[#1A1D21] border border-[#2A2E35] rounded-lg">
-          {TRACK_RECORD_SUMMARY_STATS.map((stat) => {
+        {/* Scroll-Triggered Count-Up Summary Strip (IntersectionObserver) */}
+        <div
+          ref={summaryStripRef}
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 py-5 px-5 mb-6 bg-[#1A1D21] border border-[#2A2E35] rounded-lg"
+        >
+          {TRACK_RECORD_SUMMARY_STATS.map((stat, idx) => {
             const loc = t.trackRecord.stats[stat.id];
             return (
-              <div key={stat.id} className="space-y-1">
+              <motion.div
+                key={stat.id}
+                initial={
+                  prefersReducedMotion
+                    ? { opacity: 1, y: 0, scale: 1 }
+                    : { opacity: 0, y: 18, scale: 0.97 }
+                }
+                animate={
+                  prefersReducedMotion || summaryStripInView
+                    ? { opacity: 1, y: 0, scale: 1 }
+                    : { opacity: 0, y: 18, scale: 0.97 }
+                }
+                transition={
+                  prefersReducedMotion
+                    ? { duration: 0 }
+                    : { duration: 0.52, delay: idx * 0.08, ease: EASE_OUT_EXPO }
+                }
+                className="space-y-1"
+              >
                 <div className="font-mono text-2xl sm:text-3xl font-semibold text-white tracking-tight tabular-nums">
                   <AnimatedCount
                     target={stat.target}
                     prefix={stat.prefix}
                     suffix={loc?.suffix ?? stat.suffix}
+                    delayMs={idx * 95}
+                    durationMs={1350}
+                    inView={summaryStripInView}
                   />
                 </div>
                 <div className="text-sm font-semibold text-[#D69E56]">
@@ -282,7 +441,7 @@ export function TrackRecordSection({ onStartInquiry }: TrackRecordSectionProps) 
                 <p className="text-xs text-[#C7CCD6] leading-relaxed">
                   {loc?.detail ?? stat.detail}
                 </p>
-              </div>
+              </motion.div>
             );
           })}
         </div>
@@ -344,63 +503,18 @@ export function TrackRecordSection({ onStartInquiry }: TrackRecordSectionProps) 
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
-          {TRACK_RECORD_STUDIES.map((study) => {
-            const numericMetric = parseNumericMetric(study.metricValue);
-            return (
-              <article
-                key={study.id}
-                className="bg-[#1A1D21] border border-[#2A2E35] rounded-lg p-6 sm:p-7 flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2 text-xs text-[#D6DBE3] mb-5">
-                    <span className="font-medium text-[#D69E56]">{study.divisionLabel}</span>
-                    <span className="tabular-nums">{study.timeframe}</span>
-                  </div>
-
-                  <div className="pb-5 mb-5 border-b border-[#2A2E35]">
-                    <div className="font-mono text-3xl sm:text-4xl font-medium text-white tabular-nums tracking-tight">
-                      <AnimatedCount target={numericMetric} durationMs={1100} />
-                    </div>
-                    <div className="text-xs font-medium text-[#D6DBE3] mt-1">
-                      {study.metricUnit}
-                    </div>
-                  </div>
-
-                  <h3 className="font-display text-lg font-semibold text-white leading-snug mb-4">
-                    {study.title}
-                  </h3>
-
-                  <div className="space-y-3 text-sm text-[#E2E5EA] leading-relaxed tracking-[0.01em]">
-                    <p>
-                      <span className="font-medium text-white">{t.trackRecord.challenge} </span>
-                      {study.beforeState}
-                    </p>
-                    <p>
-                      <span className="font-medium text-white">{t.trackRecord.execution} </span>
-                      {study.intervention}
-                    </p>
-                    <p>
-                      <span className="font-medium text-white">{t.trackRecord.result} </span>
-                      {study.outcome}
-                    </p>
-                  </div>
-                </div>
-
-                <blockquote className="mt-6 pt-5 border-t border-[#2A2E35]">
-                  <p className="text-sm italic text-[#F1F3F6] leading-relaxed mb-3">
-                    “{study.quote}”
-                  </p>
-                  <footer className="text-xs text-[#C7CCD6]">
-                    <span className="font-semibold text-white">{study.authorName}</span>
-                    <span aria-hidden="true"> · </span>
-                    <span>
-                      {study.authorRole}, {study.authorOrg}
-                    </span>
-                  </footer>
-                </blockquote>
-              </article>
-            );
-          })}
+          {TRACK_RECORD_STUDIES.map((study, idx) => (
+            <TrackRecordStudyCard
+              key={study.id}
+              study={study}
+              index={idx}
+              labels={{
+                challenge: t.trackRecord.challenge,
+                execution: t.trackRecord.execution,
+                result: t.trackRecord.result,
+              }}
+            />
+          ))}
         </div>
       </div>
     </section>

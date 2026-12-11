@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   Building2,
@@ -7,6 +7,7 @@ import {
   ChevronDown,
   Clock,
   Copy,
+  Download,
   FileDown,
   FileText,
   History,
@@ -18,6 +19,7 @@ import {
 import { DivisionId } from '../data/enterpriseData';
 import { Language } from '../i18n/LanguageContext';
 import { CurrencyCode } from '../utils/currency';
+import { downloadInquiryHistoryJsonBackup } from '../utils/inquiryBackupExport';
 import {
   InquiryStatusStage,
   InquiryStatusTracker,
@@ -165,6 +167,9 @@ interface HistoryCopy {
   listingLabel: string;
   briefLabel: string;
   savedLocallyNote: string;
+  exportJson: string;
+  exportedJson: string;
+  exportSuccessDetail: (count: number, filename: string) => string;
 }
 
 const COPY: Record<Language, HistoryCopy> = {
@@ -199,6 +204,10 @@ const COPY: Record<Language, HistoryCopy> = {
     listingLabel: 'Listing Reference',
     briefLabel: 'Submitted Requirements',
     savedLocallyNote: 'Stored privately in this browser’s localStorage (up to 25 most recent).',
+    exportJson: 'Export JSON',
+    exportedJson: 'JSON Saved',
+    exportSuccessDetail: (count, filename) =>
+      `Exported ${count} saved ${count === 1 ? 'inquiry' : 'inquiries'} to ${filename}`,
   },
   hi: {
     heading: 'सबमिट की गई पूछताछ का इतिहास',
@@ -231,6 +240,10 @@ const COPY: Record<Language, HistoryCopy> = {
     listingLabel: 'चयनित संदर्भ',
     briefLabel: 'आवश्यकता विवरण',
     savedLocallyNote: 'यह केवल इस ब्राउज़र के localStorage में सहेजा गया है (अधिकतम 25 नवीनतम)।',
+    exportJson: 'JSON बैकअप',
+    exportedJson: 'JSON सहेजा गया',
+    exportSuccessDetail: (count, filename) =>
+      `${count} सहेजी गई पूछताछ ${filename} में निर्यात की गई`,
   },
   ar: {
     heading: 'سجل الطلبات المرسلة',
@@ -262,6 +275,10 @@ const COPY: Record<Language, HistoryCopy> = {
     listingLabel: 'مرجع العقار / الخدمة',
     briefLabel: 'تفاصيل الطلب',
     savedLocallyNote: 'محفوظ محليًا في متصفحك عبر localStorage (حتى 25 طلبًا حديثًا).',
+    exportJson: 'تصدير JSON',
+    exportedJson: 'تم حفظ JSON',
+    exportSuccessDetail: (count, filename) =>
+      `تم تصدير ${count} ${count === 1 ? 'طلب محفوظ' : 'طلبات محفوظة'} إلى ${filename}`,
   },
 };
 
@@ -311,6 +328,19 @@ export function InquiryHistoryPanel({
   );
   const [copiedRef, setCopiedRef] = useState<string | null>(null);
   const [confirmingClear, setConfirmingClear] = useState(false);
+  const [exportFeedback, setExportFeedback] = useState<{
+    filename: string;
+    count: number;
+  } | null>(null);
+  const exportTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (exportTimerRef.current !== null) {
+        window.clearTimeout(exportTimerRef.current);
+      }
+    };
+  }, []);
 
   const counts = useMemo(() => {
     let manpower = 0;
@@ -343,6 +373,20 @@ export function InquiryHistoryPanel({
     } catch {
       // Clipboard unavailable in restricted contexts
     }
+  };
+
+  const handleExportJsonBackup = () => {
+    if (records.length === 0) return;
+    if (exportTimerRef.current !== null) {
+      window.clearTimeout(exportTimerRef.current);
+      exportTimerRef.current = null;
+    }
+    const result = downloadInquiryHistoryJsonBackup(records);
+    setExportFeedback(result);
+    exportTimerRef.current = window.setTimeout(() => {
+      exportTimerRef.current = null;
+      setExportFeedback(null);
+    }, 4500);
   };
 
   const renderDivisionIcon = (division: StoredInquiryDivision) => {
@@ -378,7 +422,7 @@ export function InquiryHistoryPanel({
         </div>
 
         {records.length > 0 && (
-          <div className="flex items-center gap-2 shrink-0 print:hidden">
+          <div className="flex flex-wrap items-center gap-2 shrink-0 print:hidden">
             {confirmingClear ? (
               <>
                 <button
@@ -387,32 +431,65 @@ export function InquiryHistoryPanel({
                     onClearAll();
                     setConfirmingClear(false);
                     setExpandedId(null);
+                    setExportFeedback(null);
                   }}
-                  className="px-2.5 py-1.5 rounded border border-[#B91C1C] bg-[#B91C1C] hover:bg-[#991B1B] text-[11px] font-semibold text-white transition-colors cursor-pointer"
+                  className="px-2.5 py-1.5 min-h-[34px] rounded border border-[#B91C1C] bg-[#B91C1C] hover:bg-[#991B1B] text-[11px] font-semibold text-white transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B91C1C]"
                 >
                   {copy.confirmClear}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmingClear(false)}
-                  className="px-2.5 py-1.5 rounded border border-[#D9D8D0] dark:border-[#343942] bg-white dark:bg-[#181C22] text-[11px] font-medium text-[#4B515C] dark:text-[#CBD5E1] hover:text-[#121417] transition-colors cursor-pointer"
+                  className="px-2.5 py-1.5 min-h-[34px] rounded border border-[#D9D8D0] dark:border-[#343942] bg-white dark:bg-[#181C22] text-[11px] font-medium text-[#4B515C] dark:text-[#CBD5E1] hover:text-[#121417] transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13]"
                 >
                   {copy.cancel}
                 </button>
               </>
             ) : (
-              <button
-                type="button"
-                onClick={() => setConfirmingClear(true)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-[#D9D8D0] dark:border-[#343942] bg-white dark:bg-[#181C22] hover:border-[#B91C1C]/60 hover:text-[#B91C1C] text-[11px] font-medium text-[#525866] dark:text-[#9CA3AF] transition-colors cursor-pointer"
-              >
-                <Trash2 className="w-3 h-3" aria-hidden="true" />
-                <span>{copy.clearAll}</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={handleExportJsonBackup}
+                  aria-label={`${copy.exportJson} (${records.length})`}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded border text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] ${
+                    exportFeedback
+                      ? 'border-[#1E6B43]/60 bg-[#F0F9F4] dark:bg-[#13261C] text-[#1E6B43] dark:text-[#5BD68D]'
+                      : 'border-[#9A5B13]/55 dark:border-[#D69E56]/55 bg-[#FAF7F0] dark:bg-[#231D14] hover:bg-[#9A5B13] hover:text-white dark:hover:bg-[#D69E56] dark:hover:text-[#121417] text-[#121417] dark:text-[#F2C98A]'
+                  }`}
+                >
+                  {exportFeedback ? (
+                    <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>{exportFeedback ? copy.exportedJson : copy.exportJson}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmingClear(true)}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] rounded border border-[#D9D8D0] dark:border-[#343942] bg-white dark:bg-[#181C22] hover:border-[#B91C1C]/60 hover:text-[#B91C1C] text-[11px] font-medium text-[#525866] dark:text-[#9CA3AF] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13]"
+                >
+                  <Trash2 className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  <span>{copy.clearAll}</span>
+                </button>
+              </>
             )}
           </div>
         )}
       </div>
+
+      {exportFeedback && (
+        <p
+          role="status"
+          aria-live="polite"
+          className="text-[11px] text-[#1E6B43] dark:text-[#5BD68D] flex items-center gap-1.5 print:hidden"
+        >
+          <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+          <span className="truncate">
+            {copy.exportSuccessDetail(exportFeedback.count, exportFeedback.filename)}
+          </span>
+        </p>
+      )}
 
       {/* Division Filter Bar (focused on Manpower & Real Estate) */}
       <div

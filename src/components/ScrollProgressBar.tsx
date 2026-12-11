@@ -162,7 +162,7 @@ export function ReadingOrientationStrip() {
       for (let i = 0; i < TRACKED_LONG_FORM_SECTIONS.length; i += 1) {
         const entry = TRACKED_LONG_FORM_SECTIONS[i];
         const el = document.getElementById(entry.id);
-        if (!el) continue;
+        if (!el || el.offsetHeight === 0) continue;
 
         const rect = el.getBoundingClientRect();
         const top = rect.top + window.scrollY;
@@ -215,8 +215,18 @@ export function ReadingOrientationStrip() {
     window.addEventListener('scroll', handleScroll, { passive: true });
     window.addEventListener('resize', handleResize, { passive: true });
 
+    const mainEl = document.querySelector('main');
+    const mutationObserver =
+      typeof MutationObserver !== 'undefined' && mainEl
+        ? new MutationObserver(handleScroll)
+        : null;
+    if (mutationObserver && mainEl) {
+      mutationObserver.observe(mainEl, { childList: true, subtree: true });
+    }
+
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
+      mutationObserver?.disconnect();
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('resize', handleResize);
     };

@@ -1,9 +1,12 @@
-import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { FormEvent, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
+  Building2,
   CalendarCheck2,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronsUpDown,
   Download,
   FileDown,
   FileText,
@@ -15,9 +18,11 @@ import {
   MessageSquare,
   Phone,
   PhoneCall,
+  QrCode,
   RotateCcw,
   Trash2,
   TrendingUp,
+  Users,
   X,
 } from 'lucide-react';
 import {
@@ -93,6 +98,12 @@ import {
   persistConsultationDraft,
 } from '../utils/consultationDraftStorage';
 import { CalendarSyncMenu } from './CalendarSyncMenu';
+import {
+  QuickInquiryTemplate,
+  QuickInquiryTemplateId,
+  getQuickInquiryTemplates,
+  getQuickTemplateUiCopy,
+} from '../utils/inquiryTemplates';
 
 export type InquiryDivision = DivisionId | 'multi-division' | 'careers';
 
@@ -149,6 +160,69 @@ const DIVISION_LABELS: Record<InquiryDivision, string> = {
 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+type ContactDetailPanelKey = 'offices' | 'desks' | 'qrCodes';
+
+interface SmoothHeightPanelProps {
+  id: string;
+  isOpen: boolean;
+  reducedMotion: boolean;
+  labelledBy?: string;
+  children: ReactNode;
+}
+
+function SmoothHeightPanel({
+  id,
+  isOpen,
+  reducedMotion,
+  labelledBy,
+  children,
+}: SmoothHeightPanelProps) {
+  return (
+    <>
+      <AnimatePresence initial={false}>
+        {isOpen && (
+          <motion.div
+            id={id}
+            role="region"
+            aria-labelledby={labelledBy}
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{
+              height: {
+                duration: reducedMotion ? 0.01 : 0.38,
+                ease: [0.22, 1, 0.36, 1],
+              },
+              opacity: {
+                duration: reducedMotion ? 0.01 : 0.24,
+                ease: 'easeOut',
+              },
+            }}
+            className="overflow-hidden will-change-[height,opacity]"
+          >
+            <motion.div
+              initial={reducedMotion ? false : { y: -6 }}
+              animate={{ y: 0 }}
+              exit={reducedMotion ? undefined : { y: -4 }}
+              transition={{
+                duration: reducedMotion ? 0.01 : 0.3,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+            >
+              {children}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {!isOpen && (
+        <div className="hidden print:block" aria-hidden="true">
+          {children}
+        </div>
+      )}
+    </>
+  );
+}
 
 export function ConsultationDesk({
   preselectedDivision,
@@ -208,6 +282,12 @@ export function ConsultationDesk({
   const [clearedDraftBackup, setClearedDraftBackup] = useState<StoredConsultationDraft | null>(
     null
   );
+  const [activeTemplateId, setActiveTemplateId] = useState<QuickInquiryTemplateId | null>(null);
+  const [preTemplateBackup, setPreTemplateBackup] = useState<{
+    division: InquiryDivision;
+    timeline: string;
+    requirements: string;
+  } | null>(null);
   const [, setDraftTimeTick] = useState(0);
   const fullNameInputRef = useRef<HTMLInputElement | null>(null);
   const emailInputRef = useRef<HTMLInputElement | null>(null);
@@ -225,7 +305,79 @@ export function ConsultationDesk({
   const lastHandledCallbackSignalRef = useRef<number>(urgentCallbackSignal);
   const { t, language } = useLanguage();
   const { currency } = useCurrency();
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = Boolean(useReducedMotion());
+  const [detailPanels, setDetailPanels] = useState<Record<ContactDetailPanelKey, boolean>>({
+    offices: false,
+    desks: false,
+    qrCodes: false,
+  });
+
+  const openDetailPanelCount =
+    (detailPanels.offices ? 1 : 0) +
+    (detailPanels.desks ? 1 : 0) +
+    (detailPanels.qrCodes ? 1 : 0);
+  const allDetailPanelsOpen = openDetailPanelCount === 3;
+
+  const toggleDetailPanel = useCallback((panel: ContactDetailPanelKey) => {
+    setDetailPanels((prev) => ({ ...prev, [panel]: !prev[panel] }));
+  }, []);
+
+  const toggleAllDetailPanels = useCallback(() => {
+    setDetailPanels((prev) => {
+      const nextOpen = !(prev.offices && prev.desks && prev.qrCodes);
+      return {
+        offices: nextOpen,
+        desks: nextOpen,
+        qrCodes: nextOpen,
+      };
+    });
+  }, []);
+
+  const detailCopy =
+    language === 'hi'
+      ? {
+          sectionHeading: 'विस्तृत संपर्क जानकारी',
+          expandAll: 'सभी विवरण खोलें',
+          collapseAll: 'विवरण समेटें',
+          openCount: `${openDetailPanelCount}/3 खुले`,
+          officesTitle: 'वैश्विक कार्यालय',
+          officesSummary: 'दुबई (UAE) और भारत मुख्यालय · GSTIN व समय',
+          desksTitle: 'प्रत्यक्ष विभाग और करियर डेस्क',
+          desksSummary: '5 डेस्क · एक्सपोर्ट्स, दुबई, कार्स, रियल एस्टेट, करियर',
+          qrTitle: 'स्कैन करने योग्य QR और vCard कोड',
+          qrSummary: 'डिवीज़न प्रमुख vCard और आधिकारिक वेबसाइट QR',
+          viewDetails: 'खोलें',
+          hideDetails: 'बंद करें',
+        }
+      : language === 'ar'
+        ? {
+            sectionHeading: 'معلومات الاتصال التفصيلية',
+            expandAll: 'توسيع جميع التفاصيل',
+            collapseAll: 'طيّ التفاصيل',
+            openCount: `${openDetailPanelCount}/3 مفتوحة`,
+            officesTitle: 'المكاتب العالمية',
+            officesSummary: 'مكتب دبي والمقر الرئيسي في الهند · ساعات العمل و GSTIN',
+            desksTitle: 'مكاتب الأقسام والوظائف المباشرة',
+            desksSummary: '5 مكاتب · التصدير، دبي، السيارات، العقارات، الوظائف',
+            qrTitle: 'رموز QR وبطاقات الاتصال الرقمية',
+            qrSummary: 'بطاقة رئيس القسم والموقع الرسمي',
+            viewDetails: 'عرض',
+            hideDetails: 'إخفاء',
+          }
+        : {
+            sectionHeading: 'Detailed Contact Information',
+            expandAll: 'Expand all details',
+            collapseAll: 'Collapse details',
+            openCount: `${openDetailPanelCount}/3 open`,
+            officesTitle: 'Global Offices',
+            officesSummary: 'Dubai UAE & India HQ · GSTIN & hours',
+            desksTitle: 'Direct Division & Careers Desks',
+            desksSummary: '5 desks · Exports, Dubai, Cars, Realty & Careers',
+            qrTitle: 'Scannable QR & vCard Codes',
+            qrSummary: 'Division head vCard & official website QR',
+            viewDetails: 'View',
+            hideDetails: 'Hide',
+          };
 
   const urgentCallbackActive = isUrgentCallback || timeline === URGENT_CALLBACK_TIMELINE;
 
@@ -770,6 +922,8 @@ export function ConsultationDesk({
           setDraftSavedAtIso(null);
           setDraftSaveState('idle');
           setClearedDraftBackup(null);
+          setActiveTemplateId(null);
+          setPreTemplateBackup(null);
           onClearUrgentCallback?.();
 
           const savedList = appendInquiryHistoryRecord({
@@ -972,6 +1126,8 @@ export function ConsultationDesk({
     setRequirements('');
     setAttachedProjection(null);
     setFocusedStep(null);
+    setActiveTemplateId(null);
+    setPreTemplateBackup(null);
     setCalendarInitialDraft(null);
     setCalendarResetKey((k) => k + 1);
     setErrors({});
@@ -1005,6 +1161,8 @@ export function ConsultationDesk({
     setRequirements('');
     setAttachedProjection(null);
     setFocusedStep(null);
+    setActiveTemplateId(null);
+    setPreTemplateBackup(null);
     setCalendarInitialDraft(null);
     setCalendarResetKey((k) => k + 1);
     setErrors({});
@@ -1040,6 +1198,8 @@ export function ConsultationDesk({
     setRequirements(restore.requirements);
     setAttachedProjection(restore.attachedProjection);
     setFocusedStep(restore.focusedStep);
+    setActiveTemplateId(null);
+    setPreTemplateBackup(null);
     setCalendarInitialDraft(restore.appointmentDraft);
     setCalendarResetKey((k) => k + 1);
     const updated: StoredConsultationDraft = {
@@ -1058,6 +1218,86 @@ export function ConsultationDesk({
   const savedTimeLabel = draftSavedAtIso
     ? formatDraftSavedTime(draftSavedAtIso, language)
     : '';
+
+  const quickTemplates = getQuickInquiryTemplates(language);
+  const quickTemplateCopy = getQuickTemplateUiCopy(language);
+  const activeTemplate = activeTemplateId
+    ? quickTemplates.find((item) => item.id === activeTemplateId) ?? null
+    : null;
+
+  const handleApplyQuickTemplate = useCallback(
+    (tpl: QuickInquiryTemplate) => {
+      if (isSubmitting) return;
+      requirementsVoice.stopListening({ silent: true });
+      requirementsVoice.clearFeedback();
+      clearSubmissionTimers();
+      clearFieldError('requirements');
+
+      if (activeTemplateId === null && requirements.trim().length > 0) {
+        setPreTemplateBackup({
+          division,
+          timeline,
+          requirements,
+        });
+      }
+
+      setDivision(tpl.division);
+      if (!urgentCallbackActive) {
+        setTimeline(tpl.timeline);
+      }
+
+      const nextBody = urgentCallbackActive
+        ? `[URGENT CALLBACK]\n${tpl.requirements}`
+        : tpl.requirements;
+      setRequirements(nextBody);
+      setActiveTemplateId(tpl.id);
+
+      window.requestAnimationFrame(() => {
+        const nextFocusTarget = !isNameValid
+          ? fullNameInputRef.current
+          : !isEmailValid
+            ? emailInputRef.current
+            : !isPhoneValid
+              ? phoneInputRef.current
+              : requirementsInputRef.current;
+        nextFocusTarget?.focus({ preventScroll: true });
+      });
+    },
+    [
+      activeTemplateId,
+      clearFieldError,
+      clearSubmissionTimers,
+      division,
+      isEmailValid,
+      isNameValid,
+      isPhoneValid,
+      isSubmitting,
+      requirements,
+      requirementsVoice,
+      timeline,
+      urgentCallbackActive,
+    ]
+  );
+
+  const handleRestoreBeforeTemplate = useCallback(() => {
+    if (!preTemplateBackup) return;
+    setDivision(preTemplateBackup.division);
+    setTimeline(preTemplateBackup.timeline);
+    setRequirements(preTemplateBackup.requirements);
+    setActiveTemplateId(null);
+    setPreTemplateBackup(null);
+    clearFieldError('requirements');
+  }, [clearFieldError, preTemplateBackup]);
+
+  const handleClearQuickTemplate = useCallback(() => {
+    setActiveTemplateId(null);
+    setPreTemplateBackup(null);
+    setRequirements('');
+    if (!urgentCallbackActive) {
+      setTimeline(DEFAULT_CONSULTATION_TIMELINE);
+    }
+    clearFieldError('requirements');
+  }, [clearFieldError, urgentCallbackActive]);
 
   return (
     <section
@@ -1127,12 +1367,13 @@ export function ConsultationDesk({
                     <div className="text-xs text-[#525866] pt-0.5">
                       {t.consultation.officialWebsite}{' '}
                       <a
-                        href="https://www.mahigroup.com"
+                        href="https://www.mahi-group.com"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="font-mono font-semibold text-[#121417] hover:text-[#9A5B13] transition-colors"
+                        dir="ltr"
+                        className="official-website-blink font-mono font-semibold underline underline-offset-2 text-[#9A5B13] dark:text-[#F2B766] transition-colors"
                       >
-                        www.mahigroup.com
+                        www.mahi-group.com
                       </a>
                     </div>
                 </div>
@@ -1157,279 +1398,460 @@ export function ConsultationDesk({
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-[#EBEAE4] space-y-4">
-                <div>
-                  <div className="text-xs font-medium text-[#9A5B13] mb-1">
-                    {t.consultation.dubaiOffice}
-                  </div>
-                  <div className="flex items-start gap-2 text-[#121417]">
-                    <MapPin className="w-4 h-4 text-[#9A5B13] shrink-0 mt-0.5" aria-hidden="true" />
-                    <div className="space-y-0.5">
-                      <div className="font-display font-semibold">
-                        {DUBAI_OFFICE_CONTACT.company}
-                      </div>
-                      <div className="text-xs text-[#4B515C]">
-                        {DUBAI_OFFICE_CONTACT.poBox} · {DUBAI_OFFICE_CONTACT.addressLine}
-                      </div>
-                      <div className="text-xs font-medium text-[#121417]">
-                        {DUBAI_OFFICE_CONTACT.cityCountry}
-                      </div>
-                      <div className="pt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                        <span className="font-semibold text-[#121417]">
-                          {DUBAI_OFFICE_CONTACT.contactName}
-                        </span>
-                        <a
-                          href={DUBAI_OFFICE_CONTACT.phoneHref}
-                          className="inline-flex items-center gap-1.5 font-mono font-semibold text-[#121417] hover:text-[#9A5B13] transition-colors tabular-nums"
-                        >
-                          <Phone className="w-3 h-3 text-[#9A5B13]" aria-hidden="true" />
-                          <span>{DUBAI_OFFICE_CONTACT.phoneDisplay}</span>
-                        </a>
-                      </div>
-                      <div className="text-xs">
-                        <a
-                          href={`mailto:${DUBAI_OFFICE_CONTACT.email}`}
-                          className="font-mono text-[#525866] hover:text-[#121417] transition-colors"
-                        >
-                          {DUBAI_OFFICE_CONTACT.email}
-                        </a>
-                      </div>
-                      <div className="pt-1.5 flex flex-wrap items-center gap-2 print:hidden">
-                        <a
-                          href={DUBAI_OFFICE_CONTACT.whatsappUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="dark-keep-bg inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#126032] hover:bg-[#0D4A26] text-white text-[11px] font-semibold transition-colors whitespace-nowrap"
-                        >
-                          <MessageCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
-                          <span>{t.teamDirectory.whatsappAction}</span>
-                        </a>
-                        <button
-                          type="button"
-                          onClick={() => onOpenLiveChat('exports')}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FAF7F0] border border-[#9A5B13]/45 hover:border-[#9A5B13] text-[11px] font-semibold text-[#121417] transition-colors whitespace-nowrap cursor-pointer"
-                        >
-                          <MessageSquare className="w-3 h-3 text-[#9A5B13] shrink-0" aria-hidden="true" />
-                          <span>{t.footer.liveChat}</span>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="pt-3 border-t border-[#EBEAE4]">
-                  <div className="text-xs font-medium text-[#525866] mb-1">
-                    {t.consultation.indiaOffice}
-                  </div>
-                  <div className="flex items-start gap-2 font-medium text-[#121417]">
-                    <MapPin className="w-4 h-4 text-[#9A5B13] shrink-0 mt-0.5" aria-hidden="true" />
-                    <div>
-                      <div>{OFFICE_LOCATION.line1}</div>
-                      <div>{OFFICE_LOCATION.line2}</div>
-                    </div>
-                  </div>
-                  <div className="text-xs text-[#121417] mt-1 pl-6">
-                    <span className="text-[#525866]">GSTIN: </span>
-                    <span className="font-mono font-medium tabular-nums">
-                      {OFFICE_LOCATION.gstNumber}
+              {/* Smooth Height-Animated Collapsible Contact Details */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-3 pt-1 print:hidden">
+                  <div className="min-w-0 flex items-baseline gap-2">
+                    <span className="text-[11px] font-mono uppercase tracking-[0.09em] font-semibold text-[#525866] dark:text-[#A4ABB6]">
+                      {detailCopy.sectionHeading}
+                    </span>
+                    <span className="text-[11px] font-mono tabular-nums text-[#9A5B13] dark:text-[#F2B766]">
+                      {detailCopy.openCount}
                     </span>
                   </div>
-                  <div className="text-xs text-[#525866] mt-0.5 pl-6">{OFFICE_LOCATION.hours}</div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-[#EBEAE4]">
-                <div className="space-y-1.5">
-                  <div className="text-xs text-[#525866]">Exports</div>
-                  <div className="space-y-0.5">
-                    <div>
-                      <a
-                        href={`mailto:${DIRECTOR_CONTACT.exportsEmail}`}
-                        className="font-mono text-xs font-medium text-[#121417] hover:text-[#9A5B13] transition-colors"
-                      >
-                        {DIRECTOR_CONTACT.exportsEmail}
-                      </a>
-                    </div>
-                    <div>
-                      <a
-                        href={`mailto:${DIRECTOR_CONTACT.email}`}
-                        className="font-mono text-xs text-[#525866] hover:text-[#121417] transition-colors"
-                      >
-                        {DIRECTOR_CONTACT.email}
-                      </a>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5 pt-1 print:hidden">
-                    <a
-                      href={EXPORTS_CONTACT.whatsappUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="dark-keep-bg inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#126032] hover:bg-[#0D4A26] text-white text-[11px] font-semibold transition-colors whitespace-nowrap"
-                    >
-                      <MessageCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
-                      <span>{t.teamDirectory.whatsappAction}</span>
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => onOpenLiveChat('exports')}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FAF7F0] border border-[#9A5B13]/45 hover:border-[#9A5B13] text-[11px] font-semibold text-[#121417] transition-colors whitespace-nowrap cursor-pointer"
-                    >
-                      <MessageSquare className="w-3 h-3 text-[#9A5B13] shrink-0" aria-hidden="true" />
-                      <span>{t.footer.liveChat}</span>
-                    </button>
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <div className="text-xs text-[#525866]">
-                    {DUBAI_OFFICE_CONTACT.deskRole}
-                  </div>
-                  <div className="text-xs font-semibold text-[#121417]">
-                    {DUBAI_OFFICE_CONTACT.contactName}
-                  </div>
-                  <a
-                    href={`mailto:${DUBAI_OFFICE_CONTACT.email}`}
-                    className="font-mono text-xs font-medium text-[#121417] hover:text-[#9A5B13] transition-colors block break-all"
+                  <button
+                    type="button"
+                    onClick={toggleAllDetailPanels}
+                    aria-expanded={allDetailPanelsOpen}
+                    aria-controls="contact-panel-offices contact-panel-desks contact-panel-qr"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] rounded-md border border-[#E3E2DC] dark:border-[#2A2E35] bg-[#FAF9F5] dark:bg-[#14171C] hover:border-[#9A5B13] dark:hover:border-[#D69E56] text-[11px] font-semibold text-[#121417] dark:text-[#F7F7F4] hover:text-[#9A5B13] dark:hover:text-[#F2B766] transition-colors cursor-pointer shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13]"
                   >
-                    {DUBAI_OFFICE_CONTACT.email}
-                  </a>
-                  <div className="flex flex-wrap items-center gap-1.5 pt-1 print:hidden">
-                    <a
-                      href={DUBAI_OFFICE_CONTACT.whatsappUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="dark-keep-bg inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#126032] hover:bg-[#0D4A26] text-white text-[11px] font-semibold transition-colors whitespace-nowrap"
-                    >
-                      <MessageCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
-                      <span>{t.teamDirectory.whatsappAction}</span>
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => onOpenLiveChat('manpower')}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FAF7F0] border border-[#9A5B13]/45 hover:border-[#9A5B13] text-[11px] font-semibold text-[#121417] transition-colors whitespace-nowrap cursor-pointer"
-                    >
-                      <MessageSquare className="w-3 h-3 text-[#9A5B13] shrink-0" aria-hidden="true" />
-                      <span>{t.footer.liveChat}</span>
-                    </button>
-                  </div>
+                    <ChevronsUpDown className="w-3.5 h-3.5 text-[#9A5B13] dark:text-[#F2B766] shrink-0" aria-hidden="true" />
+                    <span>{allDetailPanelsOpen ? detailCopy.collapseAll : detailCopy.expandAll}</span>
+                  </button>
                 </div>
 
-                <div className="sm:col-span-2 pt-2 border-t border-[#EBEAE4]">
-                  <div className="text-xs text-[#525866] mb-1">{PREMIUM_CARS_CONTACT.role}</div>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                    <span className="text-xs font-semibold text-[#121417]">
-                      {PREMIUM_CARS_CONTACT.name}
-                    </span>
-                    <a
-                      href={`mailto:${PREMIUM_CARS_CONTACT.email}`}
-                      className="font-mono text-xs font-medium text-[#121417] hover:text-[#9A5B13] transition-colors"
-                    >
-                      {PREMIUM_CARS_CONTACT.email}
-                    </a>
-                    <a
-                      href={PREMIUM_CARS_CONTACT.phoneHref}
-                      className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-[#121417] hover:text-[#9A5B13] transition-colors tabular-nums"
-                    >
-                      <Phone className="w-3 h-3 text-[#9A5B13]" aria-hidden="true" />
-                      <span>{PREMIUM_CARS_CONTACT.phoneDisplay}</span>
-                    </a>
-                    <a
-                      href={PREMIUM_CARS_CONTACT.whatsappUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="dark-keep-bg print:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#126032] hover:bg-[#0D4A26] text-white text-[11px] font-semibold transition-colors whitespace-nowrap"
-                    >
-                      <MessageCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
-                      <span>{t.teamDirectory.whatsappAction}</span>
-                    </a>
+                <div className="rounded-xl border border-[#E3E2DC] dark:border-[#2A2E35] bg-[#FAF9F5]/70 dark:bg-[#14171C]/85 divide-y divide-[#E3E2DC] dark:divide-[#2A2E35] overflow-hidden print:border-0 print:bg-transparent print:overflow-visible">
+                  {/* Drawer 1: Global Offices (Dubai UAE & India HQ) */}
+                  <div>
                     <button
+                      id="contact-trigger-offices"
                       type="button"
-                      onClick={() => onOpenLiveChat('premium-cars')}
-                      className="print:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FAF7F0] border border-[#9A5B13]/45 hover:border-[#9A5B13] text-[11px] font-semibold text-[#121417] transition-colors whitespace-nowrap cursor-pointer"
+                      onClick={() => toggleDetailPanel('offices')}
+                      aria-expanded={detailPanels.offices}
+                      aria-controls="contact-panel-offices"
+                      className="w-full flex items-center justify-between gap-3 px-4 py-3.5 min-h-[52px] text-start hover:bg-[#F3F1EA] dark:hover:bg-[#1B1F26] transition-colors cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#9A5B13] print:hidden"
                     >
-                      <MessageSquare className="w-3 h-3 text-[#9A5B13] shrink-0" aria-hidden="true" />
-                      <span>{t.footer.liveChat}</span>
+                      <div className="flex items-start gap-3 min-w-0">
+                        <Building2
+                          className={`w-4 h-4 shrink-0 mt-0.5 transition-colors duration-200 ${
+                            detailPanels.offices
+                              ? 'text-[#9A5B13] dark:text-[#F2B766]'
+                              : 'text-[#6A707C] dark:text-[#9BA2AE] group-hover:text-[#9A5B13] dark:group-hover:text-[#F2B766]'
+                          }`}
+                          aria-hidden="true"
+                        />
+                        <div className="min-w-0">
+                          <div className="font-display text-sm font-semibold text-[#121417] dark:text-[#F7F7F4] group-hover:text-[#9A5B13] dark:group-hover:text-[#F2B766] transition-colors leading-snug">
+                            {detailCopy.officesTitle}
+                          </div>
+                          <div className="text-[11px] text-[#525866] dark:text-[#A4ABB6] truncate mt-0.5">
+                            {detailCopy.officesSummary}
+                          </div>
+                        </div>
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 shrink-0 text-[11px] font-mono font-medium text-[#525866] dark:text-[#A4ABB6] group-hover:text-[#9A5B13] dark:group-hover:text-[#F2B766] transition-colors">
+                        <span className="hidden sm:inline">
+                          {detailPanels.offices ? detailCopy.hideDetails : detailCopy.viewDetails}
+                        </span>
+                        <ChevronDown
+                          className={`w-4 h-4 text-[#9A5B13] dark:text-[#F2B766] transition-transform duration-300 ease-out ${
+                            detailPanels.offices ? 'rotate-180' : 'rotate-0'
+                          }`}
+                          aria-hidden="true"
+                        />
+                      </span>
                     </button>
-                  </div>
-                </div>
 
-                <div className="sm:col-span-2 pt-2 border-t border-[#EBEAE4]">
-                  <div className="text-xs text-[#525866] mb-1">
-                    {REAL_ESTATE_BDM_CONTACT.role} · Real Estate
-                  </div>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                    <span className="text-xs font-semibold text-[#121417]">
-                      {REAL_ESTATE_BDM_CONTACT.name}
-                    </span>
-                    <a
-                      href={REAL_ESTATE_BDM_CONTACT.phoneHref}
-                      className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#121417] hover:text-[#9A5B13] transition-colors tabular-nums"
+                    <SmoothHeightPanel
+                      id="contact-panel-offices"
+                      labelledBy="contact-trigger-offices"
+                      isOpen={detailPanels.offices}
+                      reducedMotion={prefersReducedMotion}
                     >
-                      <Phone className="w-3 h-3 text-[#9A5B13]" aria-hidden="true" />
-                      <span>{REAL_ESTATE_BDM_CONTACT.phoneDisplay}</span>
-                    </a>
-                    <a
-                      href={`mailto:${REAL_ESTATE_BDM_CONTACT.email}`}
-                      className="font-mono text-xs font-medium text-[#121417] hover:text-[#9A5B13] transition-colors"
-                    >
-                      {REAL_ESTATE_BDM_CONTACT.email}
-                    </a>
-                    <a
-                      href={REAL_ESTATE_BDM_CONTACT.whatsappUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="dark-keep-bg print:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#126032] hover:bg-[#0D4A26] text-white text-[11px] font-semibold transition-colors whitespace-nowrap"
-                    >
-                      <MessageCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
-                      <span>{t.teamDirectory.whatsappAction}</span>
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => onOpenLiveChat('real-estate')}
-                      className="print:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FAF7F0] border border-[#9A5B13]/45 hover:border-[#9A5B13] text-[11px] font-semibold text-[#121417] transition-colors whitespace-nowrap cursor-pointer"
-                    >
-                      <MessageSquare className="w-3 h-3 text-[#9A5B13]" aria-hidden="true" />
-                      <span>{t.footer.liveChat}</span>
-                    </button>
-                  </div>
-                </div>
+                      <div className="px-4 pb-4 pt-3 border-t border-[#EBEAE4] dark:border-[#242830] bg-white/80 dark:bg-[#101318]/65 space-y-4 print:px-0 print:bg-transparent">
+                        <div>
+                          <div className="text-xs font-medium text-[#9A5B13] dark:text-[#F2B766] mb-1">
+                            {t.consultation.dubaiOffice}
+                          </div>
+                          <div className="flex items-start gap-2 text-[#121417] dark:text-[#F7F7F4]">
+                            <MapPin className="w-4 h-4 text-[#9A5B13] dark:text-[#F2B766] shrink-0 mt-0.5" aria-hidden="true" />
+                            <div className="space-y-0.5">
+                              <div className="font-display font-semibold">
+                                {DUBAI_OFFICE_CONTACT.company}
+                              </div>
+                              <div className="text-xs text-[#4B515C] dark:text-[#CBD1DB]">
+                                {DUBAI_OFFICE_CONTACT.poBox} · {DUBAI_OFFICE_CONTACT.addressLine}
+                              </div>
+                              <div className="text-xs font-medium text-[#121417] dark:text-[#F7F7F4]">
+                                {DUBAI_OFFICE_CONTACT.cityCountry}
+                              </div>
+                              <div className="pt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                                <span className="font-semibold text-[#121417] dark:text-[#F7F7F4]">
+                                  {DUBAI_OFFICE_CONTACT.contactName}
+                                </span>
+                                <a
+                                  href={DUBAI_OFFICE_CONTACT.phoneHref}
+                                  className="inline-flex items-center gap-1.5 font-mono font-semibold text-[#121417] dark:text-[#F7F7F4] hover:text-[#9A5B13] dark:hover:text-[#F2B766] transition-colors tabular-nums"
+                                >
+                                  <Phone className="w-3 h-3 text-[#9A5B13] dark:text-[#F2B766]" aria-hidden="true" />
+                                  <span dir="ltr">{DUBAI_OFFICE_CONTACT.phoneDisplay}</span>
+                                </a>
+                              </div>
+                              <div className="text-xs">
+                                <a
+                                  href={`mailto:${DUBAI_OFFICE_CONTACT.email}`}
+                                  className="font-mono text-[#525866] dark:text-[#CBD1DB] hover:text-[#121417] dark:hover:text-[#F7F7F4] transition-colors"
+                                >
+                                  {DUBAI_OFFICE_CONTACT.email}
+                                </a>
+                              </div>
+                              <div className="pt-1.5 flex flex-wrap items-center gap-2 print:hidden">
+                                <a
+                                  href={DUBAI_OFFICE_CONTACT.whatsappUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="dark-keep-bg inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#126032] hover:bg-[#0D4A26] text-white text-[11px] font-semibold transition-colors whitespace-nowrap"
+                                >
+                                  <MessageCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                  <span>{t.teamDirectory.whatsappAction}</span>
+                                </a>
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenLiveChat('exports')}
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FAF7F0] dark:bg-[#1B1F26] border border-[#9A5B13]/45 hover:border-[#9A5B13] text-[11px] font-semibold text-[#121417] dark:text-[#F7F7F4] transition-colors whitespace-nowrap cursor-pointer"
+                                >
+                                  <MessageSquare className="w-3 h-3 text-[#9A5B13] dark:text-[#F2B766] shrink-0" aria-hidden="true" />
+                                  <span>{t.footer.liveChat}</span>
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
 
-                <div className="sm:col-span-2 pt-2 border-t border-[#EBEAE4]">
-                  <div className="text-xs font-medium text-[#9A5B13] mb-1">{t.nav.careers}</div>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                    <a
-                      href={`mailto:${CAREERS_CONTACT.email}`}
-                      className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#121417] hover:text-[#9A5B13] transition-colors"
-                    >
-                      <Mail className="w-3.5 h-3.5 text-[#9A5B13]" aria-hidden="true" />
-                      <span>{CAREERS_CONTACT.email}</span>
-                    </a>
-                    <a
-                      href={CAREERS_CONTACT.whatsappUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="dark-keep-bg print:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#126032] hover:bg-[#0D4A26] text-white text-[11px] font-semibold transition-colors whitespace-nowrap"
-                    >
-                      <MessageCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
-                      <span>{t.teamDirectory.whatsappAction}</span>
-                    </a>
+                        <div className="pt-3 border-t border-[#EBEAE4] dark:border-[#242830]">
+                          <div className="text-xs font-medium text-[#525866] dark:text-[#CBD1DB] mb-1">
+                            {t.consultation.indiaOffice}
+                          </div>
+                          <div className="flex items-start gap-2 font-medium text-[#121417] dark:text-[#F7F7F4]">
+                            <MapPin className="w-4 h-4 text-[#9A5B13] dark:text-[#F2B766] shrink-0 mt-0.5" aria-hidden="true" />
+                            <div>
+                              <div>{OFFICE_LOCATION.line1}</div>
+                              <div>{OFFICE_LOCATION.line2}</div>
+                            </div>
+                          </div>
+                          <div className="text-xs text-[#121417] dark:text-[#F7F7F4] mt-1 ps-6">
+                            <span className="text-[#525866] dark:text-[#A4ABB6]">GSTIN: </span>
+                            <span className="font-mono font-medium tabular-nums">
+                              {OFFICE_LOCATION.gstNumber}
+                            </span>
+                          </div>
+                          <div className="text-xs text-[#525866] dark:text-[#A4ABB6] mt-0.5 ps-6">
+                            {OFFICE_LOCATION.hours}
+                          </div>
+                        </div>
+                      </div>
+                    </SmoothHeightPanel>
+                  </div>
+
+                  {/* Drawer 2: Direct Division & Careers Desks */}
+                  <div>
                     <button
+                      id="contact-trigger-desks"
                       type="button"
-                      onClick={() => onOpenLiveChat('manpower')}
-                      className="print:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FAF7F0] border border-[#9A5B13]/45 hover:border-[#9A5B13] text-[11px] font-semibold text-[#121417] transition-colors whitespace-nowrap cursor-pointer"
+                      onClick={() => toggleDetailPanel('desks')}
+                      aria-expanded={detailPanels.desks}
+                      aria-controls="contact-panel-desks"
+                      className="w-full flex items-center justify-between gap-3 px-4 py-3.5 min-h-[52px] text-start hover:bg-[#F3F1EA] dark:hover:bg-[#1B1F26] transition-colors cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#9A5B13] print:hidden"
                     >
-                      <MessageSquare className="w-3 h-3 text-[#9A5B13] shrink-0" aria-hidden="true" />
-                      <span>{t.footer.liveChat}</span>
+                      <div className="flex items-start gap-3 min-w-0">
+                        <Users
+                          className={`w-4 h-4 shrink-0 mt-0.5 transition-colors duration-200 ${
+                            detailPanels.desks
+                              ? 'text-[#9A5B13] dark:text-[#F2B766]'
+                              : 'text-[#6A707C] dark:text-[#9BA2AE] group-hover:text-[#9A5B13] dark:group-hover:text-[#F2B766]'
+                          }`}
+                          aria-hidden="true"
+                        />
+                        <div className="min-w-0">
+                          <div className="font-display text-sm font-semibold text-[#121417] dark:text-[#F7F7F4] group-hover:text-[#9A5B13] dark:group-hover:text-[#F2B766] transition-colors leading-snug">
+                            {detailCopy.desksTitle}
+                          </div>
+                          <div className="text-[11px] text-[#525866] dark:text-[#A4ABB6] truncate mt-0.5">
+                            {detailCopy.desksSummary}
+                          </div>
+                        </div>
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 shrink-0 text-[11px] font-mono font-medium text-[#525866] dark:text-[#A4ABB6] group-hover:text-[#9A5B13] dark:group-hover:text-[#F2B766] transition-colors">
+                        <span className="hidden sm:inline">
+                          {detailPanels.desks ? detailCopy.hideDetails : detailCopy.viewDetails}
+                        </span>
+                        <ChevronDown
+                          className={`w-4 h-4 text-[#9A5B13] dark:text-[#F2B766] transition-transform duration-300 ease-out ${
+                            detailPanels.desks ? 'rotate-180' : 'rotate-0'
+                          }`}
+                          aria-hidden="true"
+                        />
+                      </span>
                     </button>
+
+                    <SmoothHeightPanel
+                      id="contact-panel-desks"
+                      labelledBy="contact-trigger-desks"
+                      isOpen={detailPanels.desks}
+                      reducedMotion={prefersReducedMotion}
+                    >
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 px-4 pb-4 pt-3 border-t border-[#EBEAE4] dark:border-[#242830] bg-white/80 dark:bg-[#101318]/65 print:px-0 print:bg-transparent">
+                        <div className="space-y-1.5">
+                          <div className="text-xs text-[#525866] dark:text-[#A4ABB6]">Exports</div>
+                          <div className="space-y-0.5">
+                            <div>
+                              <a
+                                href={`mailto:${DIRECTOR_CONTACT.exportsEmail}`}
+                                className="font-mono text-xs font-medium text-[#121417] dark:text-[#F7F7F4] hover:text-[#9A5B13] dark:hover:text-[#F2B766] transition-colors break-all"
+                              >
+                                {DIRECTOR_CONTACT.exportsEmail}
+                              </a>
+                            </div>
+                            <div>
+                              <a
+                                href={`mailto:${DIRECTOR_CONTACT.email}`}
+                                className="font-mono text-xs text-[#525866] dark:text-[#CBD1DB] hover:text-[#121417] dark:hover:text-[#F7F7F4] transition-colors break-all"
+                              >
+                                {DIRECTOR_CONTACT.email}
+                              </a>
+                            </div>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5 pt-1 print:hidden">
+                            <a
+                              href={EXPORTS_CONTACT.whatsappUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="dark-keep-bg inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#126032] hover:bg-[#0D4A26] text-white text-[11px] font-semibold transition-colors whitespace-nowrap"
+                            >
+                              <MessageCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
+                              <span>{t.teamDirectory.whatsappAction}</span>
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => onOpenLiveChat('exports')}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FAF7F0] dark:bg-[#1B1F26] border border-[#9A5B13]/45 hover:border-[#9A5B13] text-[11px] font-semibold text-[#121417] dark:text-[#F7F7F4] transition-colors whitespace-nowrap cursor-pointer"
+                            >
+                              <MessageSquare className="w-3 h-3 text-[#9A5B13] dark:text-[#F2B766] shrink-0" aria-hidden="true" />
+                              <span>{t.footer.liveChat}</span>
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <div className="text-xs text-[#525866] dark:text-[#A4ABB6]">
+                            {DUBAI_OFFICE_CONTACT.deskRole}
+                          </div>
+                          <div className="text-xs font-semibold text-[#121417] dark:text-[#F7F7F4]">
+                            {DUBAI_OFFICE_CONTACT.contactName}
+                          </div>
+                          <a
+                            href={`mailto:${DUBAI_OFFICE_CONTACT.email}`}
+                            className="font-mono text-xs font-medium text-[#121417] dark:text-[#F7F7F4] hover:text-[#9A5B13] dark:hover:text-[#F2B766] transition-colors block break-all"
+                          >
+                            {DUBAI_OFFICE_CONTACT.email}
+                          </a>
+                          <div className="flex flex-wrap items-center gap-1.5 pt-1 print:hidden">
+                            <a
+                              href={DUBAI_OFFICE_CONTACT.whatsappUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="dark-keep-bg inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#126032] hover:bg-[#0D4A26] text-white text-[11px] font-semibold transition-colors whitespace-nowrap"
+                            >
+                              <MessageCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
+                              <span>{t.teamDirectory.whatsappAction}</span>
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => onOpenLiveChat('manpower')}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FAF7F0] dark:bg-[#1B1F26] border border-[#9A5B13]/45 hover:border-[#9A5B13] text-[11px] font-semibold text-[#121417] dark:text-[#F7F7F4] transition-colors whitespace-nowrap cursor-pointer"
+                            >
+                              <MessageSquare className="w-3 h-3 text-[#9A5B13] dark:text-[#F2B766] shrink-0" aria-hidden="true" />
+                              <span>{t.footer.liveChat}</span>
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="sm:col-span-2 pt-3 border-t border-[#EBEAE4] dark:border-[#242830]">
+                          <div className="text-xs text-[#525866] dark:text-[#A4ABB6] mb-1">
+                            {PREMIUM_CARS_CONTACT.role}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                            <span className="text-xs font-semibold text-[#121417] dark:text-[#F7F7F4]">
+                              {PREMIUM_CARS_CONTACT.name}
+                            </span>
+                            <a
+                              href={`mailto:${PREMIUM_CARS_CONTACT.email}`}
+                              className="font-mono text-xs font-medium text-[#121417] dark:text-[#F7F7F4] hover:text-[#9A5B13] dark:hover:text-[#F2B766] transition-colors"
+                            >
+                              {PREMIUM_CARS_CONTACT.email}
+                            </a>
+                            <a
+                              href={PREMIUM_CARS_CONTACT.phoneHref}
+                              className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-[#121417] dark:text-[#F7F7F4] hover:text-[#9A5B13] dark:hover:text-[#F2B766] transition-colors tabular-nums"
+                            >
+                              <Phone className="w-3 h-3 text-[#9A5B13] dark:text-[#F2B766]" aria-hidden="true" />
+                              <span dir="ltr">{PREMIUM_CARS_CONTACT.phoneDisplay}</span>
+                            </a>
+                            <a
+                              href={PREMIUM_CARS_CONTACT.whatsappUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="dark-keep-bg print:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#126032] hover:bg-[#0D4A26] text-white text-[11px] font-semibold transition-colors whitespace-nowrap"
+                            >
+                              <MessageCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
+                              <span>{t.teamDirectory.whatsappAction}</span>
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => onOpenLiveChat('premium-cars')}
+                              className="print:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FAF7F0] dark:bg-[#1B1F26] border border-[#9A5B13]/45 hover:border-[#9A5B13] text-[11px] font-semibold text-[#121417] dark:text-[#F7F7F4] transition-colors whitespace-nowrap cursor-pointer"
+                            >
+                              <MessageSquare className="w-3 h-3 text-[#9A5B13] dark:text-[#F2B766] shrink-0" aria-hidden="true" />
+                              <span>{t.footer.liveChat}</span>
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="sm:col-span-2 pt-3 border-t border-[#EBEAE4] dark:border-[#242830]">
+                          <div className="text-xs text-[#525866] dark:text-[#A4ABB6] mb-1">
+                            {REAL_ESTATE_BDM_CONTACT.role} · Real Estate
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                            <span className="text-xs font-semibold text-[#121417] dark:text-[#F7F7F4]">
+                              {REAL_ESTATE_BDM_CONTACT.name}
+                            </span>
+                            <a
+                              href={REAL_ESTATE_BDM_CONTACT.phoneHref}
+                              className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#121417] dark:text-[#F7F7F4] hover:text-[#9A5B13] dark:hover:text-[#F2B766] transition-colors tabular-nums"
+                            >
+                              <Phone className="w-3 h-3 text-[#9A5B13] dark:text-[#F2B766]" aria-hidden="true" />
+                              <span dir="ltr">{REAL_ESTATE_BDM_CONTACT.phoneDisplay}</span>
+                            </a>
+                            <a
+                              href={`mailto:${REAL_ESTATE_BDM_CONTACT.email}`}
+                              className="font-mono text-xs font-medium text-[#121417] dark:text-[#F7F7F4] hover:text-[#9A5B13] dark:hover:text-[#F2B766] transition-colors"
+                            >
+                              {REAL_ESTATE_BDM_CONTACT.email}
+                            </a>
+                            <a
+                              href={REAL_ESTATE_BDM_CONTACT.whatsappUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="dark-keep-bg print:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#126032] hover:bg-[#0D4A26] text-white text-[11px] font-semibold transition-colors whitespace-nowrap"
+                            >
+                              <MessageCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
+                              <span>{t.teamDirectory.whatsappAction}</span>
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => onOpenLiveChat('real-estate')}
+                              className="print:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FAF7F0] dark:bg-[#1B1F26] border border-[#9A5B13]/45 hover:border-[#9A5B13] text-[11px] font-semibold text-[#121417] dark:text-[#F7F7F4] transition-colors whitespace-nowrap cursor-pointer"
+                            >
+                              <MessageSquare className="w-3 h-3 text-[#9A5B13] dark:text-[#F2B766] shrink-0" aria-hidden="true" />
+                              <span>{t.footer.liveChat}</span>
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="sm:col-span-2 pt-3 border-t border-[#EBEAE4] dark:border-[#242830]">
+                          <div className="text-xs font-medium text-[#9A5B13] dark:text-[#F2B766] mb-1">
+                            {t.nav.careers}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                            <a
+                              href={`mailto:${CAREERS_CONTACT.email}`}
+                              className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#121417] dark:text-[#F7F7F4] hover:text-[#9A5B13] dark:hover:text-[#F2B766] transition-colors"
+                            >
+                              <Mail className="w-3.5 h-3.5 text-[#9A5B13] dark:text-[#F2B766]" aria-hidden="true" />
+                              <span>{CAREERS_CONTACT.email}</span>
+                            </a>
+                            <a
+                              href={CAREERS_CONTACT.whatsappUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="dark-keep-bg print:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#126032] hover:bg-[#0D4A26] text-white text-[11px] font-semibold transition-colors whitespace-nowrap"
+                            >
+                              <MessageCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
+                              <span>{t.teamDirectory.whatsappAction}</span>
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => onOpenLiveChat('manpower')}
+                              className="print:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FAF7F0] dark:bg-[#1B1F26] border border-[#9A5B13]/45 hover:border-[#9A5B13] text-[11px] font-semibold text-[#121417] dark:text-[#F7F7F4] transition-colors whitespace-nowrap cursor-pointer"
+                            >
+                              <MessageSquare className="w-3 h-3 text-[#9A5B13] dark:text-[#F2B766] shrink-0" aria-hidden="true" />
+                              <span>{t.footer.liveChat}</span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </SmoothHeightPanel>
+                  </div>
+
+                  {/* Drawer 3: Scannable vCard & Official Website QR Codes */}
+                  <div>
+                    <button
+                      id="contact-trigger-qr"
+                      type="button"
+                      onClick={() => toggleDetailPanel('qrCodes')}
+                      aria-expanded={detailPanels.qrCodes}
+                      aria-controls="contact-panel-qr"
+                      className="w-full flex items-center justify-between gap-3 px-4 py-3.5 min-h-[52px] text-start hover:bg-[#F3F1EA] dark:hover:bg-[#1B1F26] transition-colors cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#9A5B13] print:hidden"
+                    >
+                      <div className="flex items-start gap-3 min-w-0">
+                        <QrCode
+                          className={`w-4 h-4 shrink-0 mt-0.5 transition-colors duration-200 ${
+                            detailPanels.qrCodes
+                              ? 'text-[#9A5B13] dark:text-[#F2B766]'
+                              : 'text-[#6A707C] dark:text-[#9BA2AE] group-hover:text-[#9A5B13] dark:group-hover:text-[#F2B766]'
+                          }`}
+                          aria-hidden="true"
+                        />
+                        <div className="min-w-0">
+                          <div className="font-display text-sm font-semibold text-[#121417] dark:text-[#F7F7F4] group-hover:text-[#9A5B13] dark:group-hover:text-[#F2B766] transition-colors leading-snug">
+                            {detailCopy.qrTitle}
+                          </div>
+                          <div className="text-[11px] text-[#525866] dark:text-[#A4ABB6] truncate mt-0.5">
+                            {detailCopy.qrSummary}
+                          </div>
+                        </div>
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 shrink-0 text-[11px] font-mono font-medium text-[#525866] dark:text-[#A4ABB6] group-hover:text-[#9A5B13] dark:group-hover:text-[#F2B766] transition-colors">
+                        <span className="hidden sm:inline">
+                          {detailPanels.qrCodes ? detailCopy.hideDetails : detailCopy.viewDetails}
+                        </span>
+                        <ChevronDown
+                          className={`w-4 h-4 text-[#9A5B13] dark:text-[#F2B766] transition-transform duration-300 ease-out ${
+                            detailPanels.qrCodes ? 'rotate-180' : 'rotate-0'
+                          }`}
+                          aria-hidden="true"
+                        />
+                      </span>
+                    </button>
+
+                    <SmoothHeightPanel
+                      id="contact-panel-qr"
+                      labelledBy="contact-trigger-qr"
+                      isOpen={detailPanels.qrCodes}
+                      reducedMotion={prefersReducedMotion}
+                    >
+                      <div className="px-4 pb-4 pt-3 border-t border-[#EBEAE4] dark:border-[#242830] bg-white/80 dark:bg-[#101318]/65 space-y-4 print:px-0 print:bg-transparent">
+                        {/* Scannable vCard QR Code for Active Division Head */}
+                        <DivisionHeadQrCard division={division} />
+
+                        {/* Scannable QR Code for the Entire Mahi Group Website */}
+                        <WebsiteQrCard />
+                      </div>
+                    </SmoothHeightPanel>
                   </div>
                 </div>
               </div>
-
-              {/* Scannable vCard QR Code for Active Division Head */}
-              <DivisionHeadQrCard division={division} />
-
-              {/* Scannable QR Code for the Entire Mahi Group Website */}
-              <WebsiteQrCard />
             </div>
           </div>
 
@@ -2171,6 +2593,89 @@ export function ConsultationDesk({
                   <CurrencyToggle layoutId="consultation-currency-toggle" compact />
                 </div>
 
+                {/* Quick Inquiry Templates Bar */}
+                <div className="pt-1 space-y-2.5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0">
+                      <span className="text-xs font-semibold text-[#121417] dark:text-[#F7F7F4]">
+                        {quickTemplateCopy.heading}
+                      </span>
+                      <span className="text-[11px] text-[#525866] dark:text-[#A4ABB6]">
+                        · {quickTemplateCopy.subheading}
+                      </span>
+                    </div>
+                    {(activeTemplate || preTemplateBackup) && (
+                      <div className="flex items-center gap-2.5 text-[11px] shrink-0">
+                        {preTemplateBackup && (
+                          <button
+                            type="button"
+                            onClick={handleRestoreBeforeTemplate}
+                            className="inline-flex items-center gap-1 font-semibold text-[#9A5B13] dark:text-[#F2B766] hover:text-[#121417] dark:hover:text-[#F7F7F4] underline underline-offset-2 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#9A5B13] rounded-xs"
+                          >
+                            <RotateCcw className="w-3 h-3 shrink-0" aria-hidden="true" />
+                            <span>{quickTemplateCopy.undoPrevious}</span>
+                          </button>
+                        )}
+                        {activeTemplate && (
+                          <button
+                            type="button"
+                            onClick={handleClearQuickTemplate}
+                            className="font-medium text-[#525866] dark:text-[#A4ABB6] hover:text-[#B91C1C] dark:hover:text-[#FCA5A5] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#9A5B13] rounded-xs"
+                          >
+                            {quickTemplateCopy.clearTemplate}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <div
+                    role="group"
+                    aria-label={quickTemplateCopy.heading}
+                    className="flex flex-wrap gap-2"
+                  >
+                    {quickTemplates.map((tpl) => {
+                      const isSelected = activeTemplateId === tpl.id;
+                      return (
+                        <button
+                          key={tpl.id}
+                          type="button"
+                          onClick={() => handleApplyQuickTemplate(tpl)}
+                          aria-pressed={isSelected}
+                          title={tpl.hint}
+                          className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] text-xs rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] ${
+                            isSelected
+                              ? 'bg-[#9A5B13] dark:bg-[#D69E56] text-white dark:text-[#121417] border-[#9A5B13] dark:border-[#D69E56] font-semibold'
+                              : 'bg-white dark:bg-[#16191D] text-[#121417] dark:text-[#F7F7F4] border-[#D9D8D0] dark:border-[#2E343D] font-medium hover:border-[#9A5B13] dark:hover:border-[#D69E56] hover:text-[#9A5B13] dark:hover:text-[#F2B766]'
+                          }`}
+                        >
+                          {isSelected && (
+                            <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+                          )}
+                          <span>{tpl.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {activeTemplate && (
+                    <p
+                      role="status"
+                      aria-live="polite"
+                      className="text-[11px] text-[#525866] dark:text-[#CBD1DB] leading-relaxed"
+                    >
+                      <span className="font-semibold text-[#1E6B43] dark:text-[#5BD68D]">
+                        {quickTemplateCopy.appliedPrefix}
+                      </span>{' '}
+                      <span className="font-medium text-[#121417] dark:text-[#F7F7F4]">
+                        {activeTemplate.label}
+                      </span>
+                      <span aria-hidden="true"> · </span>
+                      <span>{activeTemplate.hint}</span>
+                    </p>
+                  )}
+                </div>
+
                 {/* Division Selector */}
                 <div>
                   <label className="block text-xs font-semibold text-[#121417] mb-2">
@@ -2189,7 +2694,12 @@ export function ConsultationDesk({
                         <button
                           key={divKey}
                           type="button"
-                          onClick={() => setDivision(divKey)}
+                          onClick={() => {
+                            setDivision(divKey);
+                            if (activeTemplate && divKey !== activeTemplate.division) {
+                              setActiveTemplateId(null);
+                            }
+                          }}
                           className={`px-3 py-2.5 min-h-[40px] text-xs font-medium rounded-md border transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] ${
                             active
                               ? 'bg-[#121417] text-white border-[#121417]'

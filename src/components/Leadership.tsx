@@ -1,7 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
-  ArrowUpRight,
   Award,
   Briefcase,
   Check,
@@ -14,10 +13,19 @@ import {
   Phone,
   RotateCw,
   ShieldCheck,
+  UserPlus,
 } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
-import { DEPARTMENT_LEADERS, DivisionId } from '../data/enterpriseData';
+import {
+  DEPARTMENT_LEADERS,
+  DepartmentLeader,
+  DUBAI_OFFICE_CONTACT,
+  DivisionId,
+  OFFICE_LOCATION,
+  WEBSITE_DOMAIN,
+} from '../data/enterpriseData';
 import { useLanguage } from '../i18n/LanguageContext';
+import { downloadContactVCard } from '../utils/vcard';
 import { ReadingTimeBadge } from './ReadingTimeBadge';
 
 interface LeadershipProps {
@@ -33,9 +41,60 @@ export function Leadership({ onInquireDivision, onOpenLiveChat }: LeadershipProp
   const prefersReducedMotion = useReducedMotion();
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [toggledId, setToggledId] = useState<string | null>(null);
+  const [savedVcfId, setSavedVcfId] = useState<string | null>(null);
+  const [savedAnnouncement, setSavedAnnouncement] = useState<string>('');
+  const savedTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (savedTimerRef.current !== null) {
+        window.clearTimeout(savedTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleCardToggle = (id: string) => {
     setToggledId((prev) => (prev === id ? null : id));
+  };
+
+  const handleDownloadLeaderVcf = (
+    event: React.MouseEvent<HTMLButtonElement>,
+    leader: DepartmentLeader,
+    displayName: string,
+    displayRole: string,
+    displayDepartment: string,
+    displayLanguages: string,
+    displayJurisdiction: string
+  ) => {
+    event.stopPropagation();
+    const isDubaiHub = leader.id === 'mohammed-noor';
+
+    const filename = downloadContactVCard({
+      fullName: leader.name,
+      slugSource: leader.name,
+      title: leader.role,
+      organization: isDubaiHub ? `${DUBAI_OFFICE_CONTACT.company} · Mahi Group` : 'Mahi Group · Mahi Enterprises',
+      department: leader.department,
+      phone: leader.phoneHref || leader.phoneDisplay,
+      email: leader.email,
+      website: WEBSITE_DOMAIN,
+      street: isDubaiHub ? DUBAI_OFFICE_CONTACT.addressLine : OFFICE_LOCATION.line1,
+      city: isDubaiHub ? 'Dubai' : 'Bangalore Rural',
+      region: isDubaiHub ? 'Dubai' : 'Karnataka',
+      country: isDubaiHub ? 'United Arab Emirates' : 'India',
+      linkedinUrl: leader.linkedinUrl,
+      whatsappUrl: leader.whatsappUrl,
+      note: `${displayDepartment} (${displayRole}) · ${displayJurisdiction} · Languages: ${displayLanguages}`,
+    });
+
+    setSavedVcfId(leader.id);
+    setSavedAnnouncement(`${t.consultation.qrCard.vcardSaved}: ${displayName} (${filename})`);
+    if (savedTimerRef.current !== null) {
+      window.clearTimeout(savedTimerRef.current);
+    }
+    savedTimerRef.current = window.setTimeout(() => {
+      setSavedVcfId((prev) => (prev === leader.id ? null : prev));
+    }, 2800);
   };
 
   return (
@@ -87,6 +146,7 @@ export function Leadership({ onInquireDivision, onOpenLiveChat }: LeadershipProp
             const languagesSpoken = localized?.languagesSpoken ?? leader.languagesSpoken;
 
             const isFlipped = hoveredId === leader.id || toggledId === leader.id;
+            const isVcfSaved = savedVcfId === leader.id;
 
             return (
               <motion.article
@@ -108,7 +168,7 @@ export function Leadership({ onInquireDivision, onOpenLiveChat }: LeadershipProp
                   setHoveredId((prev) => (prev === leader.id ? null : prev));
                 }}
                 style={{ perspective: '1200px' }}
-                className="relative min-h-[545px] h-full"
+                className="relative min-h-[572px] h-full"
               >
                 <motion.div
                   animate={
@@ -122,7 +182,7 @@ export function Leadership({ onInquireDivision, onOpenLiveChat }: LeadershipProp
                       : { duration: 0.65, ease: FLIP_EASE }
                   }
                   style={{ transformStyle: 'preserve-3d' }}
-                  className="relative w-full h-full min-h-[545px]"
+                  className="relative w-full h-full min-h-[572px]"
                 >
                   {/* FRONT FACE: Executive Identity & Core Competencies */}
                   <div
@@ -258,6 +318,42 @@ export function Leadership({ onInquireDivision, onOpenLiveChat }: LeadershipProp
                           <ArrowRight className="w-3 h-3" aria-hidden="true" />
                         </button>
 
+                        <button
+                          type="button"
+                          onClick={(e) =>
+                            handleDownloadLeaderVcf(
+                              e,
+                              leader,
+                              name,
+                              role,
+                              department,
+                              languagesSpoken,
+                              jurisdictionBadge
+                            )
+                          }
+                          title={`${t.consultation.qrCard.saveVcard} — ${name}`}
+                          aria-label={`${t.consultation.qrCard.saveVcard} — ${name}`}
+                          className={`print:hidden inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] text-[11px] font-semibold rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] ${
+                            isVcfSaved
+                              ? 'bg-[#EDF7F1] dark:bg-[#123823] text-[#126032] dark:text-[#5BD68D] border-[#126032]/45 dark:border-[#5BD68D]/50'
+                              : 'bg-[#F7F7F4] dark:bg-[#1E2228] text-[#121417] dark:text-[#F7F7F4] border-[#D9D8D0] dark:border-[#343942] hover:border-[#9A5B13] dark:hover:border-[#D69E56] hover:text-[#9A5B13] dark:hover:text-[#F2B766]'
+                          }`}
+                        >
+                          {isVcfSaved ? (
+                            <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          ) : (
+                            <UserPlus
+                              className="w-3.5 h-3.5 text-[#9A5B13] dark:text-[#F2B766] shrink-0"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span>
+                            {isVcfSaved
+                              ? t.qrSection.contactCard.vcfSavedBtn
+                              : t.qrSection.contactCard.saveVcfBtn}
+                          </span>
+                        </button>
+
                         <a
                           href={leader.linkedinUrl}
                           target="_blank"
@@ -388,6 +484,39 @@ export function Leadership({ onInquireDivision, onOpenLiveChat }: LeadershipProp
                           <span>{t.departmentLeadership.consultDeskLabel}</span>
                           <ArrowRight className="w-3 h-3" aria-hidden="true" />
                         </button>
+
+                        <button
+                          type="button"
+                          onClick={(e) =>
+                            handleDownloadLeaderVcf(
+                              e,
+                              leader,
+                              name,
+                              role,
+                              department,
+                              languagesSpoken,
+                              jurisdictionBadge
+                            )
+                          }
+                          title={`${t.consultation.qrCard.saveVcard} — ${name}`}
+                          aria-label={`${t.consultation.qrCard.saveVcard} — ${name}`}
+                          className={`print:hidden inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] text-[11px] font-semibold rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2B766] ${
+                            isVcfSaved
+                              ? 'bg-[#126032]/35 border-[#5BD68D]/65 text-[#5BD68D]'
+                              : 'bg-white/10 border-[#D69E56]/55 text-[#F2B766] hover:bg-[#D69E56]/20 hover:border-[#F2B766]'
+                          }`}
+                        >
+                          {isVcfSaved ? (
+                            <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          ) : (
+                            <UserPlus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          )}
+                          <span>
+                            {isVcfSaved
+                              ? t.qrSection.contactCard.vcfSavedBtn
+                              : t.qrSection.contactCard.saveVcfBtn}
+                          </span>
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -396,6 +525,10 @@ export function Leadership({ onInquireDivision, onOpenLiveChat }: LeadershipProp
             );
           })}
         </div>
+
+        <p role="status" aria-live="polite" className="sr-only">
+          {savedAnnouncement}
+        </p>
       </div>
     </section>
   );

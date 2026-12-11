@@ -23,6 +23,7 @@ import {
   Phone,
   Play,
   Plus,
+  Scale,
   Settings2,
   ShieldCheck,
   Star,
@@ -69,11 +70,26 @@ import {
 } from '../utils/vehicleSalesStore';
 
 import { CarBookingTarget } from '../utils/carBookingTypes';
+import {
+  ComparableVehicle,
+  SHOWROOM_SEED_VEHICLES,
+  vehicleSaleRecordToComparable,
+} from '../utils/vehicleCompareCatalog';
+import { PREMIUM_CARS_COMPARE_COPY } from './premiumCarsCompareCopy';
+import { PREMIUM_CARS_PRICE_ALERT_COPY } from './premiumCarsPriceAlertCopy';
+import { PriceDropAlertButtonBadge } from './PriceDropAlertButtonBadge';
 
 export interface VehicleSalesSectionProps {
   onInquireVehicle: (item: CatalogItem) => void;
   onBookVehicle?: (target: CarBookingTarget) => void;
   onOpenLiveChat?: (division: DivisionId) => void;
+  comparedVehicleIds?: string[];
+  onToggleCompareVehicle?: (vehicleId: string) => void;
+  onOpenVehicleCompare?: (presetIds?: string[]) => void;
+  onUploadedVehiclesChange?: (vehicles: ComparableVehicle[]) => void;
+  onOpenPriceDropAlerts?: (presetVehicleId?: string) => void;
+  hasActivePriceAlert?: boolean;
+  newPriceReductionCount?: number;
 }
 
 const MAX_VIDEO_BYTES = 120 * 1024 * 1024; // 120 MB
@@ -97,112 +113,7 @@ const STATUS_OPTIONS: VehicleSalesStatus[] = [
   'sold',
 ];
 
-const SHOWROOM_SEED_LISTINGS: StoredVehicleSaleRecord[] = [
-  {
-    id: 'vs-seed-rolls-royce-ghost',
-    referenceCode: 'MAHI-VS-104',
-    title: 'Rolls-Royce Ghost Extended Wheelbase',
-    make: 'Rolls-Royce',
-    year: 2024,
-    bodyStyle: 'Executive Sedan',
-    priceInr: 79_500_000,
-    status: 'in-showroom',
-    mileage: '3,200 km',
-    fuelType: 'Petrol',
-    transmission: 'Automatic',
-    engineSpec: '6.75L Twin-Turbo V12 · 563 hp',
-    exteriorColor: 'Obsidian Black / Silver Satin',
-    interiorTrim: 'Grace White Bespoke Hide',
-    location: 'Bangalore Showroom · KA-01',
-    description:
-      'Single-custodian extended wheelbase Ghost verified through Mahi Group’s 180-point mechanical, paint-depth, and OBD diagnostic audit. Complete Starlight headliner, rear theatre configuration, and enclosed hydraulic carrier delivery pan-India.',
-    highlights: [
-      '180-point paint-depth & OBD dossier certified',
-      'Starlight Headliner & Rear Lounge Seating',
-      'Full authorized service history & ceramic coat',
-      'Enclosed hydraulic carrier dispatch available',
-    ],
-    contactName: PREMIUM_CARS_CONTACT.name,
-    contactPhone: PREMIUM_CARS_CONTACT.phoneDisplay,
-    createdAt: 1733200000003,
-    isUserUploaded: false,
-    staticPhotoUrls: [
-      '/src/assets/images/car_rolls_royce_ghost_showroom_1795529445153.jpg',
-      '/src/assets/images/car_luxury_saloon_white_1795528037352.jpg',
-      '/src/assets/images/car_luxury_suv_fleet_row_1795529448622.jpg',
-    ],
-    coverIndex: 0,
-  },
-  {
-    id: 'vs-seed-range-rover-lwb',
-    referenceCode: 'MAHI-VS-108',
-    title: 'Range Rover Autobiography LWB',
-    make: 'Land Rover',
-    year: 2024,
-    bodyStyle: 'Luxury SUV',
-    priceInr: 34_200_000,
-    status: 'ready-delivery',
-    mileage: '6,850 km',
-    fuelType: 'Hybrid',
-    transmission: 'Automatic',
-    engineSpec: '4.4L Twin-Turbo V8 MHEV · 523 hp',
-    exteriorColor: 'Santorini Black Metallic',
-    interiorTrim: 'Caraway Semi-Aniline Leather',
-    location: 'Bangalore & Pan-India RTO',
-    description:
-      'Long-wheelbase Autobiography executive SUV with SV Bespoke 23-inch forged alloys, Meridian Signature 35-speaker audio, executive class rear seats with deployable tables, and active air suspension.',
-    highlights: [
-      'Zero accident / original factory paint verified',
-      'Meridian Signature 35-speaker reference audio',
-      'Executive Class Comfort Plus rear cabin',
-      'Corporate lease & pan-India RTO transfer ready',
-    ],
-    contactName: PREMIUM_CARS_CONTACT.name,
-    contactPhone: PREMIUM_CARS_CONTACT.phoneDisplay,
-    createdAt: 1733200000002,
-    isUserUploaded: false,
-    staticPhotoUrls: [
-      '/src/assets/images/car_range_rover_estate_1795528037538.jpg',
-      '/src/assets/images/car_import_land_cruiser_cbu_1795530663105.jpg',
-      '/src/assets/images/car_indian_executive_suv_fleet_1795530667087.jpg',
-    ],
-    coverIndex: 0,
-  },
-  {
-    id: 'vs-seed-porsche-911-gts',
-    referenceCode: 'MAHI-VS-112',
-    title: 'Porsche 911 Carrera GTS CBU',
-    make: 'Porsche',
-    year: 2024,
-    bodyStyle: 'Performance Coupe',
-    priceInr: 26_800_000,
-    status: 'import-bay',
-    mileage: '1,940 km',
-    fuelType: 'Petrol',
-    transmission: 'PDK / DCT',
-    engineSpec: '3.0L Twin-Turbo Flat-6 · 473 hp',
-    exteriorColor: 'Chalk / GT Silver Trim',
-    interiorTrim: 'Black Race-Tex & Carbon',
-    location: 'Dubai CBU / Bangalore Delivery',
-    description:
-      'Direct CBU-sourced 911 Carrera GTS featuring Sport Chrono package, center-lock forged wheels, front-axle lift system, and carbon-ceramic braking. Customs homologation managed door-to-door via Mahi Automotive desk.',
-    highlights: [
-      'Front-axle lift & PASM Sport suspension',
-      'Full customs & port clearance documentation',
-      'PPF full-body gloss armor applied from new',
-      'Direct air-freight or enclosed sea transit option',
-    ],
-    contactName: PREMIUM_CARS_CONTACT.name,
-    contactPhone: PREMIUM_CARS_CONTACT.phoneDisplay,
-    createdAt: 1733200000001,
-    isUserUploaded: false,
-    staticPhotoUrls: [
-      '/src/assets/images/car_import_porsche_coupe_gallery_1795530663494.jpg',
-      '/src/assets/images/car_sport_coupe_gallery_1795528037780.jpg',
-    ],
-    coverIndex: 0,
-  },
-];
+const SHOWROOM_SEED_LISTINGS: StoredVehicleSaleRecord[] = SHOWROOM_SEED_VEHICLES;
 
 interface DraftPhoto {
   id: string;
@@ -228,8 +139,18 @@ export function VehicleSalesSection({
   onInquireVehicle,
   onBookVehicle,
   onOpenLiveChat,
+  comparedVehicleIds = [],
+  onToggleCompareVehicle,
+  onOpenVehicleCompare,
+  onUploadedVehiclesChange,
+  onOpenPriceDropAlerts,
+  hasActivePriceAlert = false,
+  newPriceReductionCount = 0,
 }: VehicleSalesSectionProps) {
   const { language } = useLanguage();
+  const compareCopy = PREMIUM_CARS_COMPARE_COPY[language] ?? PREMIUM_CARS_COMPARE_COPY.en;
+  const priceAlertCopy =
+    PREMIUM_CARS_PRICE_ALERT_COPY[language] ?? PREMIUM_CARS_PRICE_ALERT_COPY.en;
   const dir = language === 'ar' ? 'rtl' : 'ltr';
   const { currency } = useCurrency();
   const prefersReducedMotion = useReducedMotion();
@@ -654,6 +575,15 @@ export function VehicleSalesSection({
       .map((rec) => hydratedMap[rec.id])
       .filter((entry): entry is HydratedListing => Boolean(entry));
   }, [userRecords, hydratedMap]);
+
+  useEffect(() => {
+    if (!onUploadedVehiclesChange) return;
+    const uploaded = userRecords
+      .map((rec) => hydratedMap[rec.id])
+      .filter((entry): entry is HydratedListing => Boolean(entry))
+      .map((entry) => vehicleSaleRecordToComparable(entry.record, entry.coverUrl));
+    onUploadedVehiclesChange(uploaded);
+  }, [userRecords, hydratedMap, onUploadedVehiclesChange]);
 
   const filteredListings = useMemo(() => {
     const subset = allHydrated.filter((entry) => {
@@ -1208,6 +1138,62 @@ export function VehicleSalesSection({
               <Phone className="w-3.5 h-3.5 text-[#9A5B13] dark:text-[#F2C98A]" aria-hidden="true" />
               <span>{PREMIUM_CARS_CONTACT.phoneDisplay}</span>
             </a>
+            {onOpenVehicleCompare && (
+              <button
+                type="button"
+                onClick={() => onOpenVehicleCompare()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-md bg-[#FAF7F0] dark:bg-[#221E17] border border-[#9A5B13]/55 dark:border-[#D69E56]/65 hover:border-[#9A5B13] dark:hover:border-[#F2B766] text-xs font-semibold text-[#9A5B13] dark:text-[#F2C98A] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Scale className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{compareCopy.triggerLabel}</span>
+                {comparedVehicleIds.length > 0 && (
+                  <span className="font-mono tabular-nums text-[11px]">
+                    ({comparedVehicleIds.length})
+                  </span>
+                )}
+              </button>
+            )}
+            {onOpenPriceDropAlerts && (
+              <button
+                type="button"
+                onClick={() => onOpenPriceDropAlerts()}
+                aria-label={
+                  newPriceReductionCount > 0
+                    ? `${
+                        hasActivePriceAlert
+                          ? priceAlertCopy.triggerActiveLabel
+                          : priceAlertCopy.triggerLabel
+                      } — ${priceAlertCopy.priceDropBadgeAria(newPriceReductionCount)}`
+                    : undefined
+                }
+                className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-md border text-xs font-semibold transition-all duration-200 cursor-pointer whitespace-nowrap ${
+                  newPriceReductionCount > 0
+                    ? 'text-[#B42318] dark:text-[#FCA5A5] bg-[#FEF2F2] dark:bg-[#2A1517] border-[#DC2626]/65 dark:border-[#F87171]/60 shadow-[0_0_16px_-4px_rgba(220,38,38,0.4)] dark:shadow-[0_0_18px_-4px_rgba(248,113,113,0.42)]'
+                    : hasActivePriceAlert
+                      ? 'text-[#1E6B43] dark:text-[#5BD68D] bg-[#F0F9F4] dark:bg-[#13261C] border-[#1E6B43]/55'
+                      : 'text-[#121417] dark:text-[#F7F7F4] bg-white dark:bg-[#16191D] border-[#D9D8D0] dark:border-[#323842] hover:border-[#9A5B13] dark:hover:border-[#D69E56]'
+                }`}
+              >
+                {hasActivePriceAlert ? (
+                  <BellRing className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                ) : (
+                  <Bell
+                    className={`w-3.5 h-3.5 shrink-0 ${
+                      newPriceReductionCount > 0
+                        ? 'text-[#DC2626] dark:text-[#FCA5A5]'
+                        : 'text-[#9A5B13] dark:text-[#F2C98A]'
+                    }`}
+                    aria-hidden="true"
+                  />
+                )}
+                <span>
+                  {hasActivePriceAlert
+                    ? priceAlertCopy.triggerActiveLabel
+                    : priceAlertCopy.triggerLabel}
+                </span>
+                <PriceDropAlertButtonBadge count={newPriceReductionCount} />
+              </button>
+            )}
             {onOpenLiveChat && (
               <button
                 type="button"
@@ -2358,6 +2344,30 @@ export function VehicleSalesSection({
                           </>
                         )}
                       </button>
+
+                      {onToggleCompareVehicle && (
+                        <button
+                          type="button"
+                          onClick={() => onToggleCompareVehicle(activeListing.record.id)}
+                          aria-pressed={comparedVehicleIds.includes(activeListing.record.id)}
+                          className={`inline-flex items-center gap-1.5 px-3 py-2.5 min-h-[38px] text-xs font-semibold rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                            comparedVehicleIds.includes(activeListing.record.id)
+                              ? 'bg-[#FAF7F0] dark:bg-[#24201A] text-[#9A5B13] dark:text-[#F2C98A] border-[#9A5B13] dark:border-[#D69E56]'
+                              : 'bg-[#FAFAF8] dark:bg-[#1E2228] text-[#121417] dark:text-[#F7F7F4] border-[#D9D8D0] dark:border-[#343942] hover:border-[#9A5B13] dark:hover:border-[#D69E56]'
+                          }`}
+                        >
+                          {comparedVehicleIds.includes(activeListing.record.id) ? (
+                            <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          ) : (
+                            <Scale className="w-3.5 h-3.5 text-[#9A5B13] dark:text-[#F2C98A] shrink-0" aria-hidden="true" />
+                          )}
+                          <span>
+                            {comparedVehicleIds.includes(activeListing.record.id)
+                              ? compareCopy.addedLabel
+                              : compareCopy.addLabel}
+                          </span>
+                        </button>
+                      )}
                     </div>
 
                     {activeListing.record.isUserUploaded && (
@@ -2430,71 +2440,97 @@ export function VehicleSalesSection({
                 {filteredListings.map((entry) => {
                   const rec = entry.record;
                   const isSelected = activeListing?.record.id === rec.id;
+                  const isCompared = comparedVehicleIds.includes(rec.id);
                   return (
-                    <button
+                    <div
                       key={rec.id}
-                      type="button"
-                      onClick={() => {
-                        setActiveId(rec.id);
-                        setStageTab('video');
-                      }}
-                      className={`text-start flex items-stretch gap-3 p-2.5 rounded-lg border transition-all cursor-pointer ${
+                      className={`relative flex items-stretch gap-3 p-2.5 rounded-lg border transition-all ${
                         isSelected
                           ? 'bg-[#FAF7F0] dark:bg-[#1D1B17] border-[#9A5B13] dark:border-[#D69E56] shadow-xs'
                           : 'bg-white dark:bg-[#16191D] border-[#E3E2DC] dark:border-[#2A2E35] hover:border-[#9A5B13]/60 dark:hover:border-[#D69E56]/60'
                       }`}
                     >
-                      <div className="relative w-24 h-18 rounded-md overflow-hidden bg-[#121417] shrink-0">
-                        <ResilientImage
-                          src={entry.coverUrl}
-                          alt={rec.title}
-                          division="premium-cars"
-                          fallbackLabel={rec.title}
-                          className="w-full h-full object-cover"
-                        />
-                        <span className="dark-keep-bg dark-keep-text absolute bottom-1 start-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-black/78 text-[9px] font-semibold text-[#F2C98A]">
-                          <Play className="w-2.5 h-2.5 fill-current" aria-hidden="true" />
-                          <span>
-                            {entry.hasCustomVideo
-                              ? entry.videoDurationSec
-                                ? formatVideoDuration(entry.videoDurationSec)
-                                : copy.customVideoTag
-                              : copy.reelTag}
-                          </span>
-                        </span>
-                      </div>
-
-                      <div className="min-w-0 flex-1 flex flex-col justify-between py-0.5">
-                        <div>
-                          <div className="flex items-center gap-1.5 text-[10px] text-[#525866] dark:text-[#A8AFB9] truncate">
-                            <span className="font-mono tabular-nums">{rec.year}</span>
-                            <span aria-hidden="true">·</span>
-                            <span className="truncate">{rec.make}</span>
-                            {rec.isUserUploaded && (
-                              <Star
-                                className="w-2.5 h-2.5 text-[#9A5B13] dark:text-[#F2C98A] fill-current shrink-0"
-                                aria-label={copy.uploadedBadge}
-                              />
-                            )}
-                          </div>
-                          <div className="text-xs font-bold text-[#121417] dark:text-[#F7F7F4] truncate leading-snug">
-                            {rec.title}
-                          </div>
-                        </div>
-
-                        <div className="flex items-center justify-between gap-2 text-[11px]">
-                          <span className="text-[#525866] dark:text-[#A8AFB9] truncate">
-                            {rec.mileage} · {rec.fuelType}
-                          </span>
-                          <span
-                            dir="ltr"
-                            className="font-mono font-bold text-[#9A5B13] dark:text-[#F2C98A] tabular-nums shrink-0"
-                          >
-                            {formatCurrencyFromInr(rec.priceInr, currency)}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveId(rec.id);
+                          setStageTab('video');
+                        }}
+                        className="text-start flex items-stretch gap-3 flex-1 min-w-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] rounded-md"
+                      >
+                        <div className="relative w-24 h-18 rounded-md overflow-hidden bg-[#121417] shrink-0">
+                          <ResilientImage
+                            src={entry.coverUrl}
+                            alt={rec.title}
+                            division="premium-cars"
+                            fallbackLabel={rec.title}
+                            className="w-full h-full object-cover"
+                          />
+                          <span className="dark-keep-bg dark-keep-text absolute bottom-1 start-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-black/78 text-[9px] font-semibold text-[#F2C98A]">
+                            <Play className="w-2.5 h-2.5 fill-current" aria-hidden="true" />
+                            <span>
+                              {entry.hasCustomVideo
+                                ? entry.videoDurationSec
+                                  ? formatVideoDuration(entry.videoDurationSec)
+                                  : copy.customVideoTag
+                                : copy.reelTag}
+                            </span>
                           </span>
                         </div>
-                      </div>
-                    </button>
+
+                        <div className="min-w-0 flex-1 flex flex-col justify-between py-0.5">
+                          <div className="pe-6">
+                            <div className="flex items-center gap-1.5 text-[10px] text-[#525866] dark:text-[#A8AFB9] truncate">
+                              <span className="font-mono tabular-nums">{rec.year}</span>
+                              <span aria-hidden="true">·</span>
+                              <span className="truncate">{rec.make}</span>
+                              {rec.isUserUploaded && (
+                                <Star
+                                  className="w-2.5 h-2.5 text-[#9A5B13] dark:text-[#F2C98A] fill-current shrink-0"
+                                  aria-label={copy.uploadedBadge}
+                                />
+                              )}
+                            </div>
+                            <div className="text-xs font-bold text-[#121417] dark:text-[#F7F7F4] truncate leading-snug">
+                              {rec.title}
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-2 text-[11px]">
+                            <span className="text-[#525866] dark:text-[#A8AFB9] truncate">
+                              {rec.mileage} · {rec.fuelType}
+                            </span>
+                            <span
+                              dir="ltr"
+                              className="font-mono font-bold text-[#9A5B13] dark:text-[#F2C98A] tabular-nums shrink-0"
+                            >
+                              {formatCurrencyFromInr(rec.priceInr, currency)}
+                            </span>
+                          </div>
+                        </div>
+                      </button>
+
+                      {onToggleCompareVehicle && (
+                        <button
+                          type="button"
+                          onClick={() => onToggleCompareVehicle(rec.id)}
+                          aria-pressed={isCompared}
+                          aria-label={`${isCompared ? compareCopy.addedLabel : compareCopy.addLabel} — ${rec.title}`}
+                          title={isCompared ? compareCopy.addedLabel : compareCopy.addLabel}
+                          className={`absolute top-2 end-2 w-6 h-6 inline-flex items-center justify-center rounded border transition-colors cursor-pointer ${
+                            isCompared
+                              ? 'bg-[#9A5B13] text-white border-[#9A5B13] dark:bg-[#D69E56] dark:text-[#121417] dark:border-[#D69E56]'
+                              : 'bg-[#FAF9F5] dark:bg-[#1E2228] text-[#525866] dark:text-[#A8AFB9] border-[#DCDAD2] dark:border-[#343942] hover:border-[#9A5B13] hover:text-[#9A5B13]'
+                          }`}
+                        >
+                          {isCompared ? (
+                            <Check className="w-3 h-3 stroke-[2.5]" aria-hidden="true" />
+                          ) : (
+                            <Scale className="w-3 h-3" aria-hidden="true" />
+                          )}
+                        </button>
+                      )}
+                    </div>
                   );
                 })}
               </div>

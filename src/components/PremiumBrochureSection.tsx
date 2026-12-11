@@ -12,6 +12,7 @@ import {
   MessageCircle,
   MessageSquare,
   Phone,
+  Presentation,
   Printer,
   ShieldCheck,
 } from 'lucide-react';
@@ -50,6 +51,7 @@ import { ResilientImage } from './ResilientImage';
 
 interface PremiumBrochureSectionProps {
   onOpenLiveChat?: (division?: DivisionId) => void;
+  onOpenServicesPdf?: (initialDivision?: DivisionId) => void;
 }
 
 type BrochureSpread = 'overview' | 'divisions' | 'contacts';
@@ -85,7 +87,10 @@ const VISUAL_OPERATIONS_CARDS = [
   },
 ];
 
-export function PremiumBrochureSection({ onOpenLiveChat }: PremiumBrochureSectionProps) {
+export function PremiumBrochureSection({
+  onOpenLiveChat,
+  onOpenServicesPdf,
+}: PremiumBrochureSectionProps) {
   const [activeSpread, setActiveSpread] = useState<BrochureSpread>('overview');
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [downloadedRecently, setDownloadedRecently] = useState(false);
@@ -306,6 +311,23 @@ export function PremiumBrochureSection({ onOpenLiveChat }: PremiumBrochureSectio
               <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{downloadedRecently ? t.brochure.downloadedBtn : t.brochure.downloadBtn}</span>
             </a>
+
+            {onOpenServicesPdf && (
+              <button
+                type="button"
+                onClick={() => onOpenServicesPdf()}
+                className="inline-flex items-center justify-center gap-2 px-4 py-3 min-h-[44px] text-xs sm:text-sm font-semibold text-[#121417] dark:text-[#F7F7F4] bg-[#FAF6EE] dark:bg-[#1E2228] border border-[#9A5B13]/55 hover:border-[#9A5B13] dark:hover:border-[#D69E56] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13]"
+              >
+                <Presentation className="w-4 h-4 text-[#9A5B13] dark:text-[#F2B766] shrink-0" aria-hidden="true" />
+                <span>
+                  {language === 'hi'
+                    ? 'प्रेजेंटेशन डेक (PDF)'
+                    : language === 'ar'
+                      ? 'عرض تقديمي (PDF)'
+                      : 'Presentation Deck (PDF)'}
+                </span>
+              </button>
+            )}
 
             {cacheSnapshot?.supported !== false && (
               <button

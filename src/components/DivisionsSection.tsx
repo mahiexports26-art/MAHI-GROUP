@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
   ArrowUpRight,
+  Bell,
+  BellRing,
   Building2,
   Calculator,
   CarFront,
@@ -18,6 +20,8 @@ import {
   Pause,
   Phone,
   Play,
+  Presentation,
+  Scale,
   Users,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -38,10 +42,14 @@ import { CarBookingTarget } from '../utils/carBookingTypes';
 import { LazyImage } from '../utils/useLazyImage';
 import { BangaloreResidentialMap } from './BangaloreResidentialMap';
 import { CurrencyToggle } from './CurrencyToggle';
+import { DivisionTiltCard } from './DivisionTiltCard';
 import { ExportLogisticsCalculator } from './ExportLogisticsCalculator';
 import { ExportsSeasonalDemandChart } from './ExportsSeasonalDemandChart';
 import { ExportsVolumeChart } from './ExportsVolumeChart';
 import { ManpowerCostBenefitChart } from './ManpowerCostBenefitChart';
+import { PREMIUM_CARS_COMPARE_COPY } from './premiumCarsCompareCopy';
+import { PREMIUM_CARS_PRICE_ALERT_COPY } from './premiumCarsPriceAlertCopy';
+import { PriceDropAlertButtonBadge } from './PriceDropAlertButtonBadge';
 import { ManpowerRoiCalculator } from './ManpowerRoiCalculator';
 import { ReadingTimeBadge } from './ReadingTimeBadge';
 import { ResilientImage } from './ResilientImage';
@@ -98,6 +106,12 @@ const DIVISION_VISUAL_HIGHLIGHTS: Partial<Record<DivisionId, DivisionVisualHighl
   ],
 };
 
+const CARD_ZOOM_GLOW_BASE =
+  'relative z-0 hover:z-10 transition-[border-color,box-shadow,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none';
+
+const CARD_GOLD_BORDER_GLOW =
+  'hover:border-[#9A5B13]/90 dark:hover:border-[#F2B766]/85 hover:shadow-[0_0_0_1px_rgba(154,91,19,0.28),0_16px_36px_-12px_rgba(154,91,19,0.32)] dark:hover:shadow-[0_0_0_1px_rgba(242,183,102,0.38),0_18px_40px_-12px_rgba(214,158,86,0.32)]';
+
 interface DivisionsSectionProps {
   focusedDivision?: DivisionId | null;
   forceExpandRoi?: boolean;
@@ -106,6 +120,12 @@ interface DivisionsSectionProps {
   onInquireItem?: (item: CatalogItem) => void;
   onBookCarPackage?: (target: CarBookingTarget) => void;
   onOpenLiveChat?: (division: DivisionId) => void;
+  onOpenServicesPdf?: (initialDivision?: DivisionId) => void;
+  onOpenVehicleCompare?: (presetIds?: string[]) => void;
+  comparedVehicleCount?: number;
+  onOpenPriceDropAlerts?: (presetVehicleId?: string) => void;
+  hasActivePriceAlert?: boolean;
+  newPriceReductionCount?: number;
 }
 
 export function DivisionsSection({
@@ -116,6 +136,12 @@ export function DivisionsSection({
   onInquireItem,
   onBookCarPackage,
   onOpenLiveChat,
+  onOpenServicesPdf,
+  onOpenVehicleCompare,
+  comparedVehicleCount = 0,
+  onOpenPriceDropAlerts,
+  hasActivePriceAlert = false,
+  newPriceReductionCount = 0,
 }: DivisionsSectionProps) {
   const [activeId, setActiveId] = useState<DivisionId>('manpower');
   const [sectorFilter, setSectorFilter] = useState<'all' | ServiceSector>('all');
@@ -220,9 +246,27 @@ export function DivisionsSection({
             </h2>
           </div>
 
-          <p className="text-sm text-[#525866] max-w-md leading-relaxed">
-            {t.divisions.helper}
-          </p>
+          <div className="flex flex-col md:items-end gap-3 max-w-md">
+            <p className="text-sm text-[#525866] leading-relaxed md:text-end">
+              {t.divisions.helper}
+            </p>
+            {onOpenServicesPdf && (
+              <button
+                type="button"
+                onClick={() => onOpenServicesPdf()}
+                className="print:hidden inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] w-fit text-xs sm:text-sm font-semibold text-white bg-[#121417] hover:bg-[#272B30] dark:bg-[#D69E56] dark:hover:bg-[#E5B06B] dark:text-[#121417] border border-[#9A5B13]/40 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#9A5B13]"
+              >
+                <Presentation className="w-4 h-4 text-[#F2B766] dark:text-[#121417] shrink-0" aria-hidden="true" />
+                <span>
+                  {language === 'hi'
+                    ? 'सेवा सारांश PDF डाउनलोड करें'
+                    : language === 'ar'
+                      ? 'تحميل ملخص الخدمات PDF'
+                      : 'Services Summary PDF'}
+                </span>
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Continuous Moving Service Operating Strip */}
@@ -261,7 +305,7 @@ export function DivisionsSection({
           <div
             dir="ltr"
             aria-label={t.divisions.kicker}
-            className="relative overflow-hidden rounded-lg border border-[#E3E2DC] dark:border-[#2A2E35] bg-[#FAF9F5] dark:bg-[#111418] py-2.5 group"
+            className="relative overflow-hidden rounded-lg border border-[#E3E2DC] dark:border-[#2A2E35] bg-[#FAF9F5] dark:bg-[#111418] py-3.5 group"
           >
             <div
               aria-hidden="true"
@@ -287,28 +331,33 @@ export function DivisionsSection({
                     const loc = t.divisions.items[division.id];
                     const DivisionIcon = DIVISION_ICONS[division.id];
                     return (
-                      <button
+                      <DivisionTiltCard
                         key={`op-chip-${dup}-${idx}-${division.id}`}
+                        as="button"
                         type="button"
                         dir={dir}
                         tabIndex={dup === 1 || idx >= DIVISIONS.length ? -1 : undefined}
                         onClick={() => setActiveId(division.id)}
-                        className={`inline-flex items-center gap-3 px-4 py-2.5 rounded-md border text-start transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] ${
+                        maxTilt={4.2}
+                        hoverScale={1.028}
+                        hoverLiftY={-2}
+                        sheenOpacity={0.14}
+                        className={`group/chip inline-flex items-center gap-3 px-4 py-2.5 rounded-md border text-start shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] ${CARD_ZOOM_GLOW_BASE} ${
                           isSelected
-                            ? 'dark-keep-bg dark-keep-text bg-[#121417] text-[#F7F7F4] border-[#D69E56] shadow-sm'
-                            : 'bg-white dark:bg-[#181C22] text-[#121417] dark:text-[#F7F7F4] border-[#E3E2DC] dark:border-[#2E343E] hover:border-[#9A5B13]'
+                            ? 'dark-keep-bg dark-keep-text bg-[#121417] text-[#F7F7F4] border-[#D69E56] shadow-[0_0_0_1px_rgba(214,158,86,0.35),0_8px_20px_-10px_rgba(214,158,86,0.45)] hover:border-[#F2C98A] hover:shadow-[0_0_0_1px_rgba(242,201,138,0.55),0_12px_26px_-10px_rgba(214,158,86,0.55)]'
+                            : `bg-white dark:bg-[#181C22] text-[#121417] dark:text-[#F7F7F4] border-[#E3E2DC] dark:border-[#2E343E] ${CARD_GOLD_BORDER_GLOW}`
                         }`}
                       >
                         <span
-                          className={`w-7 h-7 rounded flex items-center justify-center shrink-0 border ${
+                          className={`mahi-division-tilt-depth-sm relative z-10 w-7 h-7 rounded flex items-center justify-center shrink-0 border transition-transform duration-300 ease-out group-hover/chip:scale-110 motion-reduce:transition-none motion-reduce:group-hover/chip:scale-100 ${
                             isSelected
                               ? 'bg-[#D69E56]/20 border-[#D69E56]/60 text-[#F2C98A]'
-                              : 'bg-[#FAF7F0] dark:bg-[#231E16] border-[#9A5B13]/30 text-[#9A5B13] dark:text-[#F2C98A]'
+                              : 'bg-[#FAF7F0] dark:bg-[#231E16] border-[#9A5B13]/30 text-[#9A5B13] dark:text-[#F2C98A] group-hover/chip:border-[#9A5B13]/70 dark:group-hover/chip:border-[#F2B766]/70'
                           }`}
                         >
                           <DivisionIcon className="w-3.5 h-3.5" aria-hidden="true" />
                         </span>
-                        <span className="leading-tight whitespace-nowrap">
+                        <span className="mahi-division-tilt-depth-sm relative z-10 leading-tight whitespace-nowrap">
                           <span className="block font-display text-xs font-bold">
                             <span
                               className={`font-mono me-1.5 ${
@@ -330,12 +379,12 @@ export function DivisionsSection({
                           </span>
                         </span>
                         <ArrowUpRight
-                          className={`w-3.5 h-3.5 shrink-0 ${
+                          className={`mahi-division-tilt-depth-md relative z-10 w-3.5 h-3.5 shrink-0 transition-transform duration-300 ease-out group-hover/chip:translate-x-0.5 group-hover/chip:-translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover/chip:translate-x-0 motion-reduce:group-hover/chip:translate-y-0 ${
                             isSelected ? 'text-[#F2C98A]' : 'text-[#9A5B13] dark:text-[#F2C98A]'
                           }`}
                           aria-hidden="true"
                         />
-                      </button>
+                      </DivisionTiltCard>
                     );
                   })}
                 </div>
@@ -352,31 +401,36 @@ export function DivisionsSection({
           onBlurCapture={() => setIsBentoPaused(false)}
           className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch"
         >
-          <div className="lg:col-span-5 flex flex-col divide-y divide-[#E3E2DC] border border-[#E3E2DC] rounded-lg bg-[#F7F7F4] overflow-hidden">
+          <div className="lg:col-span-5 flex flex-col gap-3">
             {DIVISIONS.map((division) => {
               const isSelected = division.id === activeId;
               const loc = t.divisions.items[division.id];
               const DivisionIcon = DIVISION_ICONS[division.id];
               return (
-                <button
+                <DivisionTiltCard
                   key={division.id}
+                  as="button"
                   type="button"
                   onClick={() => setActiveId(division.id)}
-                  aria-pressed={isSelected}
-                  className={`relative group text-left p-6 transition-all duration-200 cursor-pointer flex-1 flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#9A5B13] ${
+                  ariaPressed={isSelected}
+                  maxTilt={5.5}
+                  hoverScale={1.026}
+                  hoverLiftY={-4}
+                  sheenOpacity={0.18}
+                  className={`group text-start p-5 sm:p-6 rounded-lg border cursor-pointer flex-1 flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] ${CARD_ZOOM_GLOW_BASE} ${CARD_GOLD_BORDER_GLOW} ${
                     isSelected
-                      ? 'bg-white border-s-4 border-s-[#9A5B13] shadow-xs'
-                      : 'bg-transparent hover:bg-white/70 border-s-4 border-s-transparent'
+                      ? 'bg-white dark:bg-[#191D24] border-[#9A5B13]/65 dark:border-[#D69E56]/70 border-s-4 border-s-[#9A5B13] dark:border-s-[#D69E56] shadow-[0_0_0_1px_rgba(154,91,19,0.18),0_10px_26px_-14px_rgba(154,91,19,0.28)] dark:shadow-[0_0_0_1px_rgba(214,158,86,0.22),0_12px_28px_-14px_rgba(214,158,86,0.25)]'
+                      : 'bg-[#F7F7F4] dark:bg-[#14171C] hover:bg-white dark:hover:bg-[#191D24] border-[#E3E2DC] dark:border-[#2A2E35] border-s-4 border-s-transparent hover:border-s-[#9A5B13]/75 dark:hover:border-s-[#D69E56]/75'
                   }`}
                 >
-                  <div>
+                  <div className="mahi-division-tilt-depth-sm relative z-10">
                     <div className="flex items-center justify-between gap-4 mb-3">
                       <div className="flex items-center gap-2.5">
                         <span
-                          className={`w-8 h-8 rounded-md border flex items-center justify-center shrink-0 transition-all duration-300 ease-out motion-reduce:transition-none group-hover:scale-110 motion-reduce:group-hover:scale-100 ${
+                          className={`mahi-division-tilt-depth-md w-8 h-8 rounded-md border flex items-center justify-center shrink-0 transition-all duration-300 ease-out motion-reduce:transition-none group-hover:scale-110 motion-reduce:group-hover:scale-100 ${
                             isSelected
                               ? 'bg-[#FAF7F0] border-[#9A5B13]/45 text-[#9A5B13]'
-                              : 'bg-white border-[#E3E2DC] text-[#525866] group-hover:border-[#9A5B13]/40 group-hover:text-[#9A5B13]'
+                              : 'bg-white border-[#E3E2DC] text-[#525866] group-hover:border-[#9A5B13]/55 group-hover:text-[#9A5B13]'
                           }`}
                         >
                           <DivisionIcon
@@ -388,12 +442,12 @@ export function DivisionsSection({
                           {division.index}. {loc.shortName}
                         </span>
                       </div>
-                      <span className="text-xs font-medium text-[#525866]">
+                      <span className="text-xs font-medium text-[#525866] group-hover:text-[#9A5B13] transition-colors">
                         {isSelected ? t.divisions.selectedLabel : t.divisions.inspectLabel}
                       </span>
                     </div>
 
-                    <h3 className="font-display text-lg font-semibold text-[#121417] mb-2">
+                    <h3 className="font-display text-lg font-semibold text-[#121417] group-hover:text-[#9A5B13] dark:group-hover:text-[#F2B766] transition-colors mb-2">
                       {loc.name}
                     </h3>
                     <p className="text-sm text-[#4B515C] leading-relaxed">
@@ -401,10 +455,10 @@ export function DivisionsSection({
                     </p>
                   </div>
 
-                  <div className="mt-4 pt-3 border-t border-[#EBEAE4] text-xs text-[#525866] flex items-center justify-between gap-2">
+                  <div className="mahi-division-tilt-depth-sm relative z-10 mt-4 pt-3 border-t border-[#EBEAE4] text-xs text-[#525866] flex items-center justify-between gap-2">
                     <span>{loc.guarantee}</span>
                     <ArrowUpRight
-                      className={`w-4 h-4 shrink-0 transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.15] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:group-hover:scale-100 ${
+                      className={`mahi-division-tilt-depth-md w-4 h-4 shrink-0 transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.15] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:group-hover:scale-100 ${
                         isSelected
                           ? 'text-[#121417] translate-x-0.5 -translate-y-0.5'
                           : 'text-[#848A96] group-hover:text-[#9A5B13]'
@@ -413,13 +467,15 @@ export function DivisionsSection({
                   </div>
 
                   {isSelected && autoRotateDivisions && !isBentoPaused && !prefersReducedMotion && (
-                    <span
-                      key={`progress-${activeId}`}
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-0 bottom-0 h-[2.5px] bg-gradient-to-r from-[#9A5B13] via-[#D69E56] to-[#F2C98A] animate-operating-progress"
-                    />
+                    <span className="pointer-events-none absolute inset-0 rounded-[inherit] overflow-hidden z-10">
+                      <span
+                        key={`progress-${activeId}`}
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-[2.5px] bg-gradient-to-r from-[#9A5B13] via-[#D69E56] to-[#F2C98A] animate-operating-progress"
+                      />
+                    </span>
                   )}
-                </button>
+                </DivisionTiltCard>
               );
             })}
           </div>
@@ -430,17 +486,19 @@ export function DivisionsSection({
             initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0.4, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: prefersReducedMotion ? 0 : 0.35, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:col-span-7 border border-[#E3E2DC] border-t-2 border-t-[#9A5B13]/75 rounded-lg bg-white shadow-sm overflow-hidden flex flex-col justify-between"
+            className="group/spotlight lg:col-span-7 border border-[#E3E2DC] dark:border-[#2A2E35] border-t-2 border-t-[#9A5B13]/80 rounded-lg bg-white shadow-sm hover:border-[#9A5B13]/80 dark:hover:border-[#D69E56]/80 hover:shadow-[0_0_0_1px_rgba(154,91,19,0.22),0_20px_48px_-16px_rgba(154,91,19,0.24)] dark:hover:shadow-[0_0_0_1px_rgba(242,183,102,0.30),0_22px_52px_-16px_rgba(214,158,86,0.26)] transition-[border-color,box-shadow] duration-300 ease-out overflow-hidden flex flex-col justify-between"
           >
             <div>
               <div className="aspect-[16/9] sm:aspect-[16/8] w-full bg-[#EBEAE4] relative overflow-hidden">
-                <ResilientImage
-                  src={activeDivision.image}
-                  alt={activeDivision.imageAlt}
-                  division={activeDivision.id}
-                  fallbackLabel={activeDivision.name}
-                  className="w-full h-full object-cover animate-kenburns-slow"
-                />
+                <div className="w-full h-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/spotlight:scale-[1.035] motion-reduce:transition-none motion-reduce:group-hover/spotlight:scale-100">
+                  <ResilientImage
+                    src={activeDivision.image}
+                    alt={activeDivision.imageAlt}
+                    division={activeDivision.id}
+                    fallbackLabel={activeDivision.name}
+                    className="w-full h-full object-cover animate-kenburns-slow"
+                  />
+                </div>
               </div>
 
               <div className="p-6 sm:p-8">
@@ -488,22 +546,32 @@ export function DivisionsSection({
                 {divisionHighlights && divisionHighlights.length > 0 && (
                   <div className="mt-6 pt-5 border-t border-[#E3E2DC] grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {divisionHighlights.map((highlight, idx) => (
-                      <div key={highlight.src} className="space-y-1.5">
-                        <div className="aspect-[16/9] rounded-md overflow-hidden border border-[#E3E2DC] bg-[#EBEAE4]">
-                          <ResilientImage
-                            src={highlight.src}
-                            alt={highlight.alt}
-                            division={activeDivision.id}
-                            fallbackLabel={highlight.label}
-                            className={`w-full h-full object-cover ${
-                              idx % 2 === 0 ? 'animate-kenburns-slow' : 'animate-kenburns-reverse'
-                            }`}
-                          />
+                      <DivisionTiltCard
+                        key={highlight.src}
+                        as="div"
+                        maxTilt={4.8}
+                        hoverScale={1.028}
+                        hoverLiftY={-3}
+                        sheenOpacity={0.15}
+                        className="group/hl space-y-1.5 rounded-md"
+                      >
+                        <div className="relative z-10 aspect-[16/9] rounded-md overflow-hidden border border-[#E3E2DC] dark:border-[#2A2E35] bg-[#EBEAE4] transition-[border-color,box-shadow] duration-300 ease-out group-hover/hl:border-[#9A5B13]/85 dark:group-hover/hl:border-[#F2B766]/80 group-hover/hl:shadow-[0_0_0_1px_rgba(154,91,19,0.24),0_14px_28px_-12px_rgba(154,91,19,0.34)] dark:group-hover/hl:shadow-[0_0_0_1px_rgba(242,183,102,0.32),0_16px_30px_-12px_rgba(214,158,86,0.28)]">
+                          <div className="w-full h-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/hl:scale-[1.06] motion-reduce:transition-none motion-reduce:group-hover/hl:scale-100">
+                            <ResilientImage
+                              src={highlight.src}
+                              alt={highlight.alt}
+                              division={activeDivision.id}
+                              fallbackLabel={highlight.label}
+                              className={`w-full h-full object-cover ${
+                                idx % 2 === 0 ? 'animate-kenburns-slow' : 'animate-kenburns-reverse'
+                              }`}
+                            />
+                          </div>
                         </div>
-                        <div className="text-xs font-medium text-[#525866]">
+                        <div className="relative z-10 text-xs font-medium text-[#525866] group-hover/hl:text-[#9A5B13] dark:group-hover/hl:text-[#F2B766] transition-colors">
                           {highlight.label}
                         </div>
-                      </div>
+                      </DivisionTiltCard>
                     ))}
                   </div>
                 )}
@@ -598,11 +666,11 @@ export function DivisionsSection({
                         </span>
                       </div>
 
-                      <div className="aspect-[16/9] rounded-md overflow-hidden border border-[#E3E2DC] bg-[#EBEAE4]">
+                      <div className="group/map aspect-[16/9] rounded-md overflow-hidden border border-[#E3E2DC] dark:border-[#2A2E35] bg-[#EBEAE4] transition-[border-color,box-shadow] duration-300 ease-out hover:border-[#9A5B13]/80 dark:hover:border-[#F2B766]/80 hover:shadow-[0_0_0_1px_rgba(154,91,19,0.22),0_12px_26px_-12px_rgba(154,91,19,0.3)]">
                         <LazyImage
                           src="/src/assets/images/export_corridor_map_india_1795888091105.jpg"
                           alt={t.vegCerts.operationsMap.mapAlt}
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/map:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover/map:scale-100"
                         />
                       </div>
                     </div>
@@ -691,14 +759,97 @@ export function DivisionsSection({
             </div>
 
             <div className="px-6 py-4 sm:px-8 bg-[#F7F7F4] border-t border-[#E3E2DC] flex flex-wrap items-center justify-between gap-4">
-              <button
-                type="button"
-                onClick={() => onSelectDivisionForCatalog(activeDivision.id)}
-                className="group inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[40px] text-xs font-semibold text-white bg-[#121417] hover:bg-[#272B30] rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#9A5B13]"
-              >
-                <span>{localizedActiveDivision.actionLabel}</span>
-                <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 ease-out group-hover:scale-[1.18] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:scale-100" />
-              </button>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => onSelectDivisionForCatalog(activeDivision.id)}
+                  className="group inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[40px] text-xs font-semibold text-white bg-[#121417] hover:bg-[#272B30] rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#9A5B13]"
+                >
+                  <span>{localizedActiveDivision.actionLabel}</span>
+                  <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 ease-out group-hover:scale-[1.18] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:scale-100" />
+                </button>
+
+                {activeDivision.id === 'premium-cars' && onOpenVehicleCompare && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenVehicleCompare()}
+                    className="print:hidden inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[40px] text-xs font-semibold text-[#9A5B13] dark:text-[#F2B766] bg-[#FAF7F0] dark:bg-[#221E17] border border-[#9A5B13]/55 dark:border-[#D69E56]/65 hover:border-[#9A5B13] dark:hover:border-[#F2B766] rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13]"
+                  >
+                    <Scale className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>
+                      {(PREMIUM_CARS_COMPARE_COPY[language] ?? PREMIUM_CARS_COMPARE_COPY.en).triggerLabel}
+                    </span>
+                    {comparedVehicleCount > 0 && (
+                      <span className="font-mono tabular-nums text-[11px]">
+                        ({comparedVehicleCount})
+                      </span>
+                    )}
+                  </button>
+                )}
+
+                {activeDivision.id === 'premium-cars' && onOpenPriceDropAlerts && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenPriceDropAlerts()}
+                    aria-label={
+                      newPriceReductionCount > 0
+                        ? `${
+                            hasActivePriceAlert
+                              ? (PREMIUM_CARS_PRICE_ALERT_COPY[language] ?? PREMIUM_CARS_PRICE_ALERT_COPY.en)
+                                  .triggerActiveLabel
+                              : (PREMIUM_CARS_PRICE_ALERT_COPY[language] ?? PREMIUM_CARS_PRICE_ALERT_COPY.en)
+                                  .triggerLabel
+                          } — ${(PREMIUM_CARS_PRICE_ALERT_COPY[language] ?? PREMIUM_CARS_PRICE_ALERT_COPY.en).priceDropBadgeAria(newPriceReductionCount)}`
+                        : undefined
+                    }
+                    className={`relative print:hidden inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[40px] text-xs font-semibold rounded-md border transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] ${
+                      newPriceReductionCount > 0
+                        ? 'text-[#B42318] dark:text-[#FCA5A5] bg-[#FEF2F2] dark:bg-[#2A1517] border-[#DC2626]/65 dark:border-[#F87171]/60 shadow-[0_0_18px_-4px_rgba(220,38,38,0.4)] dark:shadow-[0_0_20px_-4px_rgba(248,113,113,0.42)]'
+                        : hasActivePriceAlert
+                          ? 'text-[#1E6B43] dark:text-[#5BD68D] bg-[#F0F9F4] dark:bg-[#13261C] border-[#1E6B43]/55 dark:border-[#5BD68D]/55'
+                          : 'text-[#121417] dark:text-[#F7F7F4] bg-white dark:bg-[#16191D] border-[#D9D8D0] dark:border-[#343942] hover:border-[#9A5B13] dark:hover:border-[#D69E56]'
+                    }`}
+                  >
+                    {hasActivePriceAlert ? (
+                      <BellRing className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <Bell
+                        className={`w-3.5 h-3.5 shrink-0 ${
+                          newPriceReductionCount > 0
+                            ? 'text-[#DC2626] dark:text-[#FCA5A5]'
+                            : 'text-[#9A5B13] dark:text-[#F2B766]'
+                        }`}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span>
+                      {hasActivePriceAlert
+                        ? (PREMIUM_CARS_PRICE_ALERT_COPY[language] ?? PREMIUM_CARS_PRICE_ALERT_COPY.en)
+                            .triggerActiveLabel
+                        : (PREMIUM_CARS_PRICE_ALERT_COPY[language] ?? PREMIUM_CARS_PRICE_ALERT_COPY.en)
+                            .triggerLabel}
+                    </span>
+                    <PriceDropAlertButtonBadge count={newPriceReductionCount} />
+                  </button>
+                )}
+
+                {onOpenServicesPdf && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenServicesPdf(activeDivision.id)}
+                    className="print:hidden inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 min-h-[40px] text-xs font-semibold text-[#121417] dark:text-[#F7F7F4] bg-white dark:bg-[#16191D] border border-[#D9D8D0] dark:border-[#343942] hover:border-[#9A5B13] dark:hover:border-[#D69E56] rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13]"
+                  >
+                    <Presentation className="w-3.5 h-3.5 text-[#9A5B13] dark:text-[#F2B766] shrink-0" aria-hidden="true" />
+                    <span>
+                      {language === 'hi'
+                        ? `${localizedActiveDivision.shortName} PDF`
+                        : language === 'ar'
+                          ? `ملخص ${localizedActiveDivision.shortName} PDF`
+                          : `Export ${localizedActiveDivision.shortName} PDF`}
+                    </span>
+                  </button>
+                )}
+              </div>
 
               <button
                 type="button"
@@ -754,7 +905,7 @@ export function DivisionsSection({
               <div
                 dir="ltr"
                 aria-label={t.currency.realEstateGroupTitle}
-                className="relative overflow-hidden rounded-lg border border-[#E3E2DC] dark:border-[#2A2E35] bg-[#EFECE4]/70 dark:bg-[#0D1014] py-4 group"
+                className="relative overflow-hidden rounded-lg border border-[#E3E2DC] dark:border-[#2A2E35] bg-[#EFECE4]/70 dark:bg-[#0D1014] py-5 group"
               >
                 <div
                   aria-hidden="true"
@@ -773,12 +924,17 @@ export function DivisionsSection({
                       className="flex items-stretch gap-4 px-2 shrink-0"
                     >
                       {realEstateMarqueeItems.map((pkg, idx) => (
-                        <article
+                        <DivisionTiltCard
                           key={`re-advisory-${dup}-${idx}-${pkg.id}`}
+                          as="article"
                           dir={dir}
-                          className="w-[300px] sm:w-[360px] shrink-0 rounded-lg border border-[#E3E2DC] dark:border-[#2A2E35] bg-white dark:bg-[#16191D] p-5 flex flex-col justify-between gap-4 shadow-sm hover:border-[#9A5B13] dark:hover:border-[#D69E56] transition-colors"
+                          maxTilt={4.6}
+                          hoverScale={1.022}
+                          hoverLiftY={-4}
+                          sheenOpacity={0.15}
+                          className={`w-[300px] sm:w-[360px] shrink-0 rounded-lg border border-[#E3E2DC] dark:border-[#2A2E35] bg-white dark:bg-[#16191D] p-5 flex flex-col justify-between gap-4 shadow-sm ${CARD_ZOOM_GLOW_BASE} ${CARD_GOLD_BORDER_GLOW}`}
                         >
-                          <div className="min-w-0 space-y-2">
+                          <div className="mahi-division-tilt-depth-sm relative z-10 min-w-0 space-y-2">
                             <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#525866] dark:text-[#B4BCC8]">
                               <span className="font-mono font-semibold text-[#9A5B13] dark:text-[#F2B766] tabular-nums">
                                 {pkg.referenceCode}
@@ -810,7 +966,7 @@ export function DivisionsSection({
                             )}
                           </div>
 
-                          <div className="pt-3 border-t border-[#EBEAE4] dark:border-[#2A2E35] flex items-end justify-between gap-3">
+                          <div className="relative z-10 pt-3 border-t border-[#EBEAE4] dark:border-[#2A2E35] flex items-end justify-between gap-3">
                             <div>
                               <div className="text-[10px] font-medium text-[#525866] dark:text-[#B4BCC8]">
                                 {t.currency.packageEstimateLabel}
@@ -836,7 +992,7 @@ export function DivisionsSection({
                               <ArrowUpRight className="w-3 h-3 shrink-0" aria-hidden="true" />
                             </button>
                           </div>
-                        </article>
+                        </DivisionTiltCard>
                       ))}
                     </div>
                   ))}
@@ -865,15 +1021,74 @@ export function DivisionsSection({
                     ({vehicleRentalPackages.length})
                   </span>
                 </div>
-                <span className="font-mono text-[11px] font-semibold text-[#9A5B13] dark:text-[#F2B766] tabular-nums">
-                  {currency}
-                </span>
+                <div className="flex flex-wrap items-center gap-3">
+                  {onOpenVehicleCompare && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenVehicleCompare()}
+                      className="print:hidden inline-flex items-center gap-1.5 px-2.5 py-1 min-h-[30px] text-[11px] font-semibold text-[#9A5B13] dark:text-[#F2B766] bg-white dark:bg-[#16191D] border border-[#9A5B13]/45 dark:border-[#D69E56]/55 hover:border-[#9A5B13] dark:hover:border-[#F2B766] rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                    >
+                      <Scale className="w-3 h-3 shrink-0" aria-hidden="true" />
+                      <span>
+                        {(PREMIUM_CARS_COMPARE_COPY[language] ?? PREMIUM_CARS_COMPARE_COPY.en).triggerLabel}
+                      </span>
+                    </button>
+                  )}
+                  {onOpenPriceDropAlerts && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenPriceDropAlerts()}
+                      aria-label={
+                        newPriceReductionCount > 0
+                          ? `${
+                              hasActivePriceAlert
+                                ? (PREMIUM_CARS_PRICE_ALERT_COPY[language] ?? PREMIUM_CARS_PRICE_ALERT_COPY.en)
+                                    .triggerActiveLabel
+                                : (PREMIUM_CARS_PRICE_ALERT_COPY[language] ?? PREMIUM_CARS_PRICE_ALERT_COPY.en)
+                                    .triggerLabel
+                            } — ${(PREMIUM_CARS_PRICE_ALERT_COPY[language] ?? PREMIUM_CARS_PRICE_ALERT_COPY.en).priceDropBadgeAria(newPriceReductionCount)}`
+                          : undefined
+                      }
+                      className={`relative print:hidden inline-flex items-center gap-1.5 px-2.5 py-1 min-h-[30px] text-[11px] font-semibold rounded-md border transition-all duration-200 whitespace-nowrap cursor-pointer ${
+                        newPriceReductionCount > 0
+                          ? 'text-[#B42318] dark:text-[#FCA5A5] bg-[#FEF2F2] dark:bg-[#2A1517] border-[#DC2626]/65 dark:border-[#F87171]/60 shadow-[0_0_16px_-4px_rgba(220,38,38,0.4)] dark:shadow-[0_0_18px_-4px_rgba(248,113,113,0.42)]'
+                          : hasActivePriceAlert
+                            ? 'text-[#1E6B43] dark:text-[#5BD68D] bg-[#F0F9F4] dark:bg-[#13261C] border-[#1E6B43]/50'
+                            : 'text-[#121417] dark:text-[#F7F7F4] bg-white dark:bg-[#16191D] border-[#D9D8D0] dark:border-[#343942] hover:border-[#9A5B13] dark:hover:border-[#D69E56]'
+                      }`}
+                    >
+                      {hasActivePriceAlert ? (
+                        <BellRing className="w-3 h-3 shrink-0" aria-hidden="true" />
+                      ) : (
+                        <Bell
+                          className={`w-3 h-3 shrink-0 ${
+                            newPriceReductionCount > 0
+                              ? 'text-[#DC2626] dark:text-[#FCA5A5]'
+                              : 'text-[#9A5B13] dark:text-[#F2B766]'
+                          }`}
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span>
+                        {hasActivePriceAlert
+                          ? (PREMIUM_CARS_PRICE_ALERT_COPY[language] ?? PREMIUM_CARS_PRICE_ALERT_COPY.en)
+                              .triggerActiveLabel
+                          : (PREMIUM_CARS_PRICE_ALERT_COPY[language] ?? PREMIUM_CARS_PRICE_ALERT_COPY.en)
+                              .triggerLabel}
+                      </span>
+                      <PriceDropAlertButtonBadge count={newPriceReductionCount} />
+                    </button>
+                  )}
+                  <span className="font-mono text-[11px] font-semibold text-[#9A5B13] dark:text-[#F2B766] tabular-nums">
+                    {currency}
+                  </span>
+                </div>
               </div>
 
               <div
                 dir="ltr"
                 aria-label={t.currency.vehicleRentalGroupTitle}
-                className="relative overflow-hidden rounded-lg border border-[#E3E2DC] dark:border-[#2A2E35] bg-[#EFECE4]/70 dark:bg-[#0D1014] py-4 group"
+                className="relative overflow-hidden rounded-lg border border-[#E3E2DC] dark:border-[#2A2E35] bg-[#EFECE4]/70 dark:bg-[#0D1014] py-5 group"
               >
                 <div
                   aria-hidden="true"
@@ -892,12 +1107,17 @@ export function DivisionsSection({
                       className="flex items-stretch gap-4 px-2 shrink-0"
                     >
                       {vehicleRentalMarqueeItems.map((pkg, idx) => (
-                        <article
+                        <DivisionTiltCard
                           key={`rental-${dup}-${idx}-${pkg.id}`}
+                          as="article"
                           dir={dir}
-                          className="w-[300px] sm:w-[350px] shrink-0 rounded-lg border border-[#E3E2DC] dark:border-[#2A2E35] bg-white dark:bg-[#16191D] p-4 flex flex-col justify-between gap-3 shadow-sm hover:border-[#9A5B13] dark:hover:border-[#D69E56] transition-colors"
+                          maxTilt={4.6}
+                          hoverScale={1.022}
+                          hoverLiftY={-4}
+                          sheenOpacity={0.15}
+                          className={`w-[300px] sm:w-[350px] shrink-0 rounded-lg border border-[#E3E2DC] dark:border-[#2A2E35] bg-white dark:bg-[#16191D] p-4 flex flex-col justify-between gap-3 shadow-sm ${CARD_ZOOM_GLOW_BASE} ${CARD_GOLD_BORDER_GLOW}`}
                         >
-                          <div className="min-w-0 space-y-1.5">
+                          <div className="mahi-division-tilt-depth-sm relative z-10 min-w-0 space-y-1.5">
                             <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#525866] dark:text-[#B4BCC8]">
                               <span className="font-mono font-semibold text-[#9A5B13] dark:text-[#F2B766] tabular-nums">
                                 {pkg.referenceCode}
@@ -913,7 +1133,7 @@ export function DivisionsSection({
                             </p>
                           </div>
 
-                          <div className="pt-3 border-t border-[#EBEAE4] dark:border-[#2A2E35] flex items-end justify-between gap-2">
+                          <div className="relative z-10 pt-3 border-t border-[#EBEAE4] dark:border-[#2A2E35] flex items-end justify-between gap-2">
                             <div>
                               <div className="text-[10px] font-medium text-[#525866] dark:text-[#B4BCC8]">
                                 {t.currency.rentalRateLabel}
@@ -958,7 +1178,7 @@ export function DivisionsSection({
                               <span>{t.currency.bookPackageCta}</span>
                             </button>
                           </div>
-                        </article>
+                        </DivisionTiltCard>
                       ))}
                     </div>
                   ))}
@@ -1110,7 +1330,7 @@ export function DivisionsSection({
                 <div
                   dir="ltr"
                   aria-label={t.divisions.segmentFilter.sectionTitle}
-                  className="relative overflow-hidden rounded-xl border border-[#E3E2DC] dark:border-[#2A2E35] bg-[#FAF9F5] dark:bg-[#0F1216] py-5 group"
+                  className="relative overflow-hidden rounded-xl border border-[#E3E2DC] dark:border-[#2A2E35] bg-[#FAF9F5] dark:bg-[#0F1216] py-6 group"
                 >
                   <div
                     aria-hidden="true"
@@ -1140,12 +1360,17 @@ export function DivisionsSection({
                             dup === 1 || idx >= filteredOfferings.length;
 
                           return (
-                            <article
+                            <DivisionTiltCard
                               key={`offering-slide-${dup}-${idx}-${offering.id}`}
+                              as="article"
                               dir={dir}
-                              className="w-[310px] sm:w-[370px] shrink-0 border border-[#E3E2DC] hover:border-[#9A5B13]/75 rounded-lg bg-white p-5 flex flex-col justify-between shadow-sm transition-colors duration-200"
+                              maxTilt={4.6}
+                              hoverScale={1.022}
+                              hoverLiftY={-4}
+                              sheenOpacity={0.15}
+                              className={`w-[310px] sm:w-[370px] shrink-0 border border-[#E3E2DC] dark:border-[#2A2E35] rounded-lg bg-white dark:bg-[#16191D] p-5 flex flex-col justify-between shadow-sm ${CARD_ZOOM_GLOW_BASE} ${CARD_GOLD_BORDER_GLOW}`}
                             >
-                              <div>
+                              <div className="mahi-division-tilt-depth-sm relative z-10">
                                 <div className="flex items-center justify-between gap-3 mb-3 pb-3 border-b border-[#E3E2DC]">
                                   <div className="flex items-center gap-1.5 text-xs font-medium text-[#4B515C] min-w-0">
                                     <SectorIcon
@@ -1210,7 +1435,7 @@ export function DivisionsSection({
                                 </ul>
                               </div>
 
-                              <div className="pt-3.5 border-t border-[#E3E2DC] flex items-center justify-between gap-3">
+                              <div className="relative z-10 pt-3.5 border-t border-[#E3E2DC] flex items-center justify-between gap-3">
                                 <button
                                   type="button"
                                   tabIndex={isDuplicateInteractive ? -1 : undefined}
@@ -1230,7 +1455,7 @@ export function DivisionsSection({
                                   {t.divisions.segmentFilter.inspectDivision}
                                 </button>
                               </div>
-                            </article>
+                            </DivisionTiltCard>
                           );
                         })}
                       </div>
@@ -1265,92 +1490,101 @@ export function DivisionsSection({
                       duration: prefersReducedMotion ? 0 : 0.24,
                       ease: [0.16, 1, 0.3, 1],
                     }}
-                    className="group border border-[#E3E2DC] hover:border-[#9A5B13]/65 rounded-lg bg-[#F7F7F4] p-5 flex flex-col justify-between transition-colors duration-200"
+                    className="flex hover:z-10 relative"
                   >
-                    <div>
-                      {/* Metadata line: zero pill badges, typographic dot separators */}
-                      <div className="flex items-center justify-between gap-3 mb-3 pb-3 border-b border-[#E3E2DC]">
-                        <div className="flex items-center gap-1.5 text-xs font-medium text-[#4B515C] min-w-0">
-                          <SectorIcon
-                            className="w-3.5 h-3.5 text-[#9A5B13] shrink-0"
-                            aria-hidden="true"
-                          />
-                          <span className="font-semibold text-[#121417] truncate">
-                            {sectorLabel}
-                          </span>
-                          <span aria-hidden="true" className="text-[#848A96]">
-                            ·
-                          </span>
-                          <DivisionIcon
-                            className="w-3.5 h-3.5 text-[#525866] shrink-0"
-                            aria-hidden="true"
-                          />
-                          <span className="truncate">{divisionMeta.shortName}</span>
-                        </div>
-                        <span className="font-mono text-[11px] font-medium text-[#9A5B13] tabular-nums shrink-0">
-                          {offering.referenceCode}
-                        </span>
-                      </div>
-
-                      <h4 className="font-display text-base sm:text-lg font-semibold text-[#121417] leading-snug mb-1.5">
-                        {offering.title}
-                      </h4>
-
-                      <p className="text-xs font-medium text-[#9A5B13] mb-3">
-                        {offering.scope}
-                      </p>
-
-                      <p className="text-sm text-[#4B515C] leading-relaxed mb-4">
-                        {offering.summary}
-                      </p>
-
-                      {offering.packageEstimateInr && (
-                        <div className="mb-3 px-3 py-2 rounded bg-white border border-[#E3E2DC] flex items-center justify-between gap-2 text-xs">
-                          <span className="text-[#525866]">
-                            {offering.division === 'premium-cars'
-                              ? t.currency.rentalRateLabel
-                              : t.currency.packageEstimateLabel}
-                          </span>
-                          <span dir="ltr" className="font-mono font-bold text-[#9A5B13] tabular-nums">
-                            {formatEstimateRange(offering.packageEstimateInr, currency)}
-                          </span>
-                        </div>
-                      )}
-
-                      <ul className="space-y-1.5 mb-4">
-                        {offering.deliverables.map((item) => (
-                          <li
-                            key={item}
-                            className="flex items-start gap-2 text-xs text-[#121417] leading-relaxed"
-                          >
-                            <Check
-                              className="w-3.5 h-3.5 text-[#9A5B13] shrink-0 mt-0.5"
+                    <DivisionTiltCard
+                      as="div"
+                      maxTilt={5.2}
+                      hoverScale={1.025}
+                      hoverLiftY={-4}
+                      sheenOpacity={0.16}
+                      className={`group relative w-full h-full border border-[#E3E2DC] dark:border-[#2A2E35] rounded-lg bg-[#F7F7F4] dark:bg-[#16191D] hover:bg-white dark:hover:bg-[#1A1E25] p-5 flex flex-col justify-between transition-[border-color,box-shadow,background-color] duration-300 ease-out motion-reduce:transition-none ${CARD_GOLD_BORDER_GLOW}`}
+                    >
+                      <div className="mahi-division-tilt-depth-sm relative z-10">
+                        {/* Metadata line: zero pill badges, typographic dot separators */}
+                        <div className="flex items-center justify-between gap-3 mb-3 pb-3 border-b border-[#E3E2DC]">
+                          <div className="flex items-center gap-1.5 text-xs font-medium text-[#4B515C] min-w-0">
+                            <SectorIcon
+                              className="w-3.5 h-3.5 text-[#9A5B13] shrink-0"
                               aria-hidden="true"
                             />
-                            <span>{item}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
+                            <span className="font-semibold text-[#121417] truncate">
+                              {sectorLabel}
+                            </span>
+                            <span aria-hidden="true" className="text-[#848A96]">
+                              ·
+                            </span>
+                            <DivisionIcon
+                              className="w-3.5 h-3.5 text-[#525866] shrink-0"
+                              aria-hidden="true"
+                            />
+                            <span className="truncate">{divisionMeta.shortName}</span>
+                          </div>
+                          <span className="font-mono text-[11px] font-medium text-[#9A5B13] tabular-nums shrink-0">
+                            {offering.referenceCode}
+                          </span>
+                        </div>
 
-                    <div className="pt-3.5 border-t border-[#E3E2DC] flex items-center justify-between gap-3">
-                      <button
-                        type="button"
-                        onClick={() => onInquireDivision(offering.division)}
-                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-md bg-[#121417] hover:bg-[#272B30] text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13]"
-                      >
-                        <span>{t.divisions.segmentFilter.requestProposal}</span>
-                        <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
-                      </button>
+                        <h4 className="font-display text-base sm:text-lg font-semibold text-[#121417] leading-snug mb-1.5">
+                          {offering.title}
+                        </h4>
 
-                      <button
-                        type="button"
-                        onClick={() => handleInspectOfferingDivision(offering.division)}
-                        className="text-xs font-semibold text-[#121417] hover:text-[#9A5B13] underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] rounded-sm"
-                      >
-                        {t.divisions.segmentFilter.inspectDivision}
-                      </button>
-                    </div>
+                        <p className="text-xs font-medium text-[#9A5B13] mb-3">
+                          {offering.scope}
+                        </p>
+
+                        <p className="text-sm text-[#4B515C] leading-relaxed mb-4">
+                          {offering.summary}
+                        </p>
+
+                        {offering.packageEstimateInr && (
+                          <div className="mb-3 px-3 py-2 rounded bg-white border border-[#E3E2DC] flex items-center justify-between gap-2 text-xs">
+                            <span className="text-[#525866]">
+                              {offering.division === 'premium-cars'
+                                ? t.currency.rentalRateLabel
+                                : t.currency.packageEstimateLabel}
+                            </span>
+                            <span dir="ltr" className="font-mono font-bold text-[#9A5B13] tabular-nums">
+                              {formatEstimateRange(offering.packageEstimateInr, currency)}
+                            </span>
+                          </div>
+                        )}
+
+                        <ul className="space-y-1.5 mb-4">
+                          {offering.deliverables.map((item) => (
+                            <li
+                              key={item}
+                              className="flex items-start gap-2 text-xs text-[#121417] leading-relaxed"
+                            >
+                              <Check
+                                className="w-3.5 h-3.5 text-[#9A5B13] shrink-0 mt-0.5"
+                                aria-hidden="true"
+                              />
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <div className="relative z-10 pt-3.5 border-t border-[#E3E2DC] flex items-center justify-between gap-3">
+                        <button
+                          type="button"
+                          onClick={() => onInquireDivision(offering.division)}
+                          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-md bg-[#121417] hover:bg-[#272B30] text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13]"
+                        >
+                          <span>{t.divisions.segmentFilter.requestProposal}</span>
+                          <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleInspectOfferingDivision(offering.division)}
+                          className="text-xs font-semibold text-[#121417] hover:text-[#9A5B13] underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] rounded-sm"
+                        >
+                          {t.divisions.segmentFilter.inspectDivision}
+                        </button>
+                      </div>
+                    </DivisionTiltCard>
                   </motion.article>
                 );
               })}

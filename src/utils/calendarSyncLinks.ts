@@ -184,7 +184,7 @@ export function buildConsultationCalendarLinks(
     ...(estimatedScope ? [`Indicative Scope: ${estimatedScope}`] : []),
     ...(briefExcerpt ? ['', `Inquiry Notes: ${briefExcerpt}`] : []),
     '',
-    'Mahi Group · www.mahigroup.com',
+    'Mahi Group · www.mahi-group.com',
   ];
   const description = descLines.join('\n');
 
@@ -226,7 +226,7 @@ export function buildConsultationCalendarLinks(
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
-    `UID:${referenceId}@mahigroup.com`,
+    `UID:${referenceId}@mahi-group.com`,
     `DTSTAMP:${formatCompactUtc(Date.now())}`,
     `DTSTART:${compactStart}`,
     `DTEND:${compactEnd}`,

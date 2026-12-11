@@ -8,6 +8,8 @@ import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { promisify } from 'util';
+import { createClientPortalRouter } from './server/clientPortalRouter.ts';
+import { createPriceAlertRouter } from './server/priceAlertRouter.ts';
 
 const execAsync = promisify(exec);
 
@@ -243,7 +245,222 @@ function checkSameOrigin(req: Request, res: Response, next: NextFunction) {
   } catch {
     // Invalid origin header format
   }
-  res.status(403).json({ error: 'Cross-origin payment request rejected.' });
+  res.status(403).json({ error: 'Cross-origin request rejected.' });
+}
+
+// ---------------------------------------------------------------------------
+// Careers HR Application & Multi-File Notification Helpers (in-memory only)
+// ---------------------------------------------------------------------------
+const DEFAULT_HR_NOTIFICATION_EMAIL = 'info@mahi-group.com';
+const DEFAULT_CAREER_FROM_EMAIL = 'Mahi Group Careers <onboarding@resend.dev>';
+const CAREER_MAX_FILES = 5;
+const CAREER_MAX_FILE_BYTES = 4 * 1024 * 1024; // 4 MB per file
+const CAREER_MAX_TOTAL_BYTES = 10 * 1024 * 1024; // 10 MB combined decoded bytes
+const CAREER_RATE_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
+const CAREER_RATE_MAX_REQUESTS = 10;
+const CAREER_RATE_MAX_TRACKED_IPS = 1000;
+const CAREER_RESEND_ENDPOINT = 'https://api.resend.com/emails';
+const PHONE_CHARS_PATTERN = /^[0-9+\-\s().]{7,30}$/;
+const BASE64_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/;
+
+const CAREER_ALLOWED_EXT_MIME: Readonly<Record<string, readonly string[]>> = {
+  '.pdf': ['application/pdf'],
+  '.doc': ['application/msword', 'application/octet-stream'],
+  '.docx': [
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/octet-stream',
+  ],
+  '.png': ['image/png'],
+  '.jpg': ['image/jpeg'],
+  '.jpeg': ['image/jpeg'],
+  '.webp': ['image/webp'],
+  '.txt': ['text/plain'],
+};
+
+const CAREER_ALLOWED_CATEGORIES: Readonly<Record<string, string>> = {
+  resume: 'Resume / CV',
+  certificate: 'Certificate',
+  'id-license': 'ID / License',
+  portfolio: 'Portfolio',
+  other: 'Supporting Document',
+};
+
+const careerRateBuckets = new Map<string, { count: number; resetAt: number }>();
+
+function getCareersMailEnv() {
+  const apiKey = (process.env.RESEND_API_KEY || '').trim();
+  const rawHrEmail = (process.env.HR_NOTIFICATION_EMAIL || '').trim();
+  const hrEmail = EMAIL_PATTERN.test(rawHrEmail)
+    ? rawHrEmail
+    : DEFAULT_HR_NOTIFICATION_EMAIL;
+  const rawFrom = (process.env.EMAIL_FROM || '')
+    .replace(/[\r\n\u0000-\u001F\u007F]/g, '')
+    .trim();
+  const fromEmail =
+    rawFrom.length > 0 && rawFrom.length <= 160 && rawFrom.includes('@')
+      ? rawFrom
+      : DEFAULT_CAREER_FROM_EMAIL;
+  return {
+    apiKey,
+    liveEmailEnabled: apiKey.length > 0,
+    hrEmail,
+    fromEmail,
+  };
+}
+
+function escapeHtml(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function sanitizeMultilineText(value: unknown, maxLen: number): string {
+  if (typeof value !== 'string') return '';
+  return value
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F<>]/g, '')
+    .trim()
+    .slice(0, maxLen);
+}
+
+function sanitizeFilename(rawName: unknown): { safeName: string; ext: string } | null {
+  if (typeof rawName !== 'string') return null;
+  const baseSegment = rawName.replace(/\\/g, '/').split('/').pop() || '';
+  const cleaned = baseSegment
+    .replace(/[\u0000-\u001F\u007F<>:"/\\|?*;\r\n]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned || cleaned === '.' || cleaned === '..') return null;
+  const dotIdx = cleaned.lastIndexOf('.');
+  if (dotIdx <= 0 || dotIdx === cleaned.length - 1) return null;
+  const ext = cleaned.slice(dotIdx).toLowerCase();
+  if (!Object.prototype.hasOwnProperty.call(CAREER_ALLOWED_EXT_MIME, ext)) {
+    return null;
+  }
+  const stemRaw = cleaned.slice(0, dotIdx).replace(/^\.+/, '').trim() || 'document';
+  const maxStemLen = Math.max(8, 100 - ext.length);
+  const safeStem = stemRaw.slice(0, maxStemLen);
+  return { safeName: `${safeStem}${ext}`, ext };
+}
+
+function hasValidMagicBytes(ext: string, buf: Buffer): boolean {
+  if (buf.length === 0) return false;
+  switch (ext) {
+    case '.pdf':
+      return (
+        buf.length >= 5 &&
+        buf[0] === 0x25 &&
+        buf[1] === 0x50 &&
+        buf[2] === 0x44 &&
+        buf[3] === 0x46 &&
+        buf[4] === 0x2d
+      );
+    case '.png':
+      return (
+        buf.length >= 8 &&
+        buf[0] === 0x89 &&
+        buf[1] === 0x50 &&
+        buf[2] === 0x4e &&
+        buf[3] === 0x47 &&
+        buf[4] === 0x0d &&
+        buf[5] === 0x0a &&
+        buf[6] === 0x1a &&
+        buf[7] === 0x0a
+      );
+    case '.jpg':
+    case '.jpeg':
+      return buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+    case '.webp':
+      return (
+        buf.length >= 12 &&
+        buf.subarray(0, 4).toString('ascii') === 'RIFF' &&
+        buf.subarray(8, 12).toString('ascii') === 'WEBP'
+      );
+    case '.docx':
+      return (
+        buf.length >= 4 &&
+        buf[0] === 0x50 &&
+        buf[1] === 0x4b &&
+        (buf[2] === 0x03 || buf[2] === 0x05) &&
+        (buf[3] === 0x04 || buf[3] === 0x06)
+      );
+    case '.doc':
+      return (
+        buf.length >= 8 &&
+        buf[0] === 0xd0 &&
+        buf[1] === 0xcf &&
+        buf[2] === 0x11 &&
+        buf[3] === 0xe0 &&
+        buf[4] === 0xa1 &&
+        buf[5] === 0xb1 &&
+        buf[6] === 0x1a &&
+        buf[7] === 0xe1
+      );
+    case '.txt': {
+      // Reject NUL bytes or excessive non-printable control chars disguised as .txt
+      const sampleLen = Math.min(buf.length, 4096);
+      let suspicious = 0;
+      for (let i = 0; i < sampleLen; i++) {
+        const b = buf[i];
+        if (b === 0x00) return false;
+        if (b < 0x09 || (b > 0x0d && b < 0x20)) {
+          suspicious++;
+        }
+      }
+      return suspicious / sampleLen < 0.05;
+    }
+    default:
+      return false;
+  }
+}
+
+function getClientIpKey(req: Request): string {
+  const forwarded = req.headers['x-forwarded-for'];
+  const raw =
+    typeof forwarded === 'string'
+      ? forwarded.split(',')[0].trim()
+      : req.socket.remoteAddress || 'unknown';
+  return raw.replace(/[^a-zA-Z0-9.:_-]/g, '').slice(0, 64) || 'unknown';
+}
+
+function checkCareerRateLimit(req: Request, res: Response, next: NextFunction) {
+  const now = Date.now();
+  for (const [ip, bucket] of careerRateBuckets) {
+    if (now >= bucket.resetAt) {
+      careerRateBuckets.delete(ip);
+    }
+  }
+  const ipKey = getClientIpKey(req);
+  const current = careerRateBuckets.get(ipKey);
+  if (!current) {
+    while (careerRateBuckets.size >= CAREER_RATE_MAX_TRACKED_IPS) {
+      const oldestKey = careerRateBuckets.keys().next().value;
+      if (!oldestKey) break;
+      careerRateBuckets.delete(oldestKey);
+    }
+    careerRateBuckets.set(ipKey, { count: 1, resetAt: now + CAREER_RATE_WINDOW_MS });
+    next();
+    return;
+  }
+  if (current.count >= CAREER_RATE_MAX_REQUESTS) {
+    const retryAfterSec = Math.max(1, Math.ceil((current.resetAt - now) / 1000));
+    res.setHeader('Retry-After', String(retryAfterSec));
+    res.status(429).json({
+      error: 'Too many career applications submitted recently. Please try again in a few minutes.',
+    });
+    return;
+  }
+  current.count += 1;
+  next();
+}
+
+function formatBytesHuman(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
 let buildPromise: Promise<void> | null = null;
@@ -267,10 +484,26 @@ function ensureDistBuilt(): Promise<void> {
 
 const app = express();
 app.disable('x-powered-by');
-app.use(express.json({ limit: '16kb' }));
+const defaultJsonParser = express.json({ limit: '16kb' });
+const careerUploadJsonParser = express.json({ limit: '16mb' });
+
+app.use((req: Request, res: Response, next: NextFunction) => {
+  if (req.path === '/api/careers/apply' && req.method === 'POST') {
+    next();
+    return;
+  }
+  defaultJsonParser(req, res, next);
+});
+
 app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
-  if (err instanceof SyntaxError && 'status' in err && (err as { status?: number }).status === 400) {
-    if (req.path.startsWith('/api/')) {
+  if (req.path.startsWith('/api/') && err && typeof err === 'object') {
+    const status = (err as { status?: number; type?: string }).status;
+    const type = (err as { type?: string }).type;
+    if (status === 413 || type === 'entity.too.large') {
+      res.status(413).json({ error: 'Request payload exceeds allowed size limit.' });
+      return;
+    }
+    if (err instanceof SyntaxError && status === 400) {
       res.status(400).json({ error: 'Malformed JSON request body.' });
       return;
     }
@@ -278,6 +511,11 @@ app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
   next(err);
 });
 app.use('/api/payments', (_req: Request, res: Response, next: NextFunction) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+});
+app.use('/api/careers', (_req: Request, res: Response, next: NextFunction) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Cache-Control', 'no-store');
   next();
@@ -686,11 +924,380 @@ app.post('/api/payments/verify', checkSameOrigin, (req: Request, res: Response) 
   });
 });
 
-async function mountFrontend() {
+// Public careers email dispatch capability check (never returns API key)
+app.get('/api/careers/config', (_req: Request, res: Response) => {
+  const { liveEmailEnabled, hrEmail } = getCareersMailEnv();
+  res.status(200).json({
+    emailDispatchMode: liveEmailEnabled ? 'live-email' : 'queued-local',
+    hrEmail,
+    maxFiles: CAREER_MAX_FILES,
+    maxFileBytes: CAREER_MAX_FILE_BYTES,
+    maxTotalBytes: CAREER_MAX_TOTAL_BYTES,
+    allowedExtensions: Object.keys(CAREER_ALLOWED_EXT_MIME),
+  });
+});
+
+// Multi-file career application endpoint with strict in-memory validation & optional Resend dispatch
+app.post(
+  '/api/careers/apply',
+  checkSameOrigin,
+  checkCareerRateLimit,
+  (req: Request, res: Response, next: NextFunction) => {
+    careerUploadJsonParser(req, res, (err: unknown) => {
+      if (err && typeof err === 'object') {
+        const status = (err as { status?: number; type?: string }).status;
+        const type = (err as { type?: string }).type;
+        if (status === 413 || type === 'entity.too.large') {
+          res.status(413).json({
+            error: 'Uploaded files exceed the 10 MB combined application limit.',
+          });
+          return;
+        }
+        if (err instanceof SyntaxError && status === 400) {
+          res.status(400).json({ error: 'Malformed JSON application payload.' });
+          return;
+        }
+        next(err);
+        return;
+      }
+      next();
+    });
+  },
+  async (req: Request, res: Response) => {
+    const body =
+      req.body && typeof req.body === 'object' && !Array.isArray(req.body)
+        ? (req.body as Record<string, unknown>)
+        : null;
+
+    if (!body) {
+      res.status(400).json({ error: 'Invalid application payload.' });
+      return;
+    }
+
+    const fullName = sanitizeText(body.fullName, 100);
+    if (fullName.length < 2) {
+      res.status(400).json({ error: 'Please provide your full name (2–100 characters).' });
+      return;
+    }
+
+    const phone = sanitizeText(body.phone, 30);
+    const phoneDigits = phone.replace(/\D/g, '');
+    if (!PHONE_CHARS_PATTERN.test(phone) || phoneDigits.length < 7 || phoneDigits.length > 15) {
+      res.status(400).json({ error: 'Please provide a valid phone number (7–15 digits).' });
+      return;
+    }
+
+    const rawEmail = sanitizeText(body.email, 160);
+    if (rawEmail && !EMAIL_PATTERN.test(rawEmail)) {
+      res.status(400).json({ error: 'Please enter a valid email address or leave it blank.' });
+      return;
+    }
+
+    const roleTitle =
+      sanitizeText(body.roleTitle, 140) || 'General Application — Talent Pool';
+
+    const message = sanitizeMultilineText(body.message, 2000);
+    if (message.length < 10) {
+      res.status(400).json({
+        error: 'Please enter a brief message about your experience (at least 10 characters).',
+      });
+      return;
+    }
+
+    const rawAttachments = body.attachments === undefined ? [] : body.attachments;
+    if (!Array.isArray(rawAttachments)) {
+      res.status(400).json({ error: 'Attachments must be provided as a list.' });
+      return;
+    }
+    if (rawAttachments.length > CAREER_MAX_FILES) {
+      res.status(400).json({
+        error: `You can attach up to ${CAREER_MAX_FILES} files per application.`,
+      });
+      return;
+    }
+
+    interface ValidatedAttachment {
+      name: string;
+      ext: string;
+      categoryLabel: string;
+      sizeBytes: number;
+      base64: string;
+    }
+
+    const validatedAttachments: ValidatedAttachment[] = [];
+    const seenNames = new Set<string>();
+    let totalBytes = 0;
+
+    for (let i = 0; i < rawAttachments.length; i++) {
+      const item = rawAttachments[i];
+      if (!item || typeof item !== 'object' || Array.isArray(item)) {
+        res.status(400).json({ error: `Attachment #${i + 1} is invalid.` });
+        return;
+      }
+      const entry = item as Record<string, unknown>;
+      const nameCheck = sanitizeFilename(entry.name);
+      if (!nameCheck) {
+        res.status(400).json({
+          error: `Attachment #${i + 1} uses an unsupported file type. Allowed: PDF, DOC, DOCX, PNG, JPG, WEBP, TXT.`,
+        });
+        return;
+      }
+
+      const declaredMime =
+        typeof entry.type === 'string' ? entry.type.trim().toLowerCase().slice(0, 120) : '';
+      const allowedMimes = CAREER_ALLOWED_EXT_MIME[nameCheck.ext];
+      if (declaredMime && !allowedMimes.includes(declaredMime)) {
+        res.status(400).json({
+          error: `File "${nameCheck.safeName}" MIME type does not match its extension.`,
+        });
+        return;
+      }
+
+      if (typeof entry.base64 !== 'string') {
+        res.status(400).json({ error: `File "${nameCheck.safeName}" data is missing.` });
+        return;
+      }
+      const compactB64 = entry.base64.replace(/\s+/g, '');
+      if (
+        compactB64.length === 0 ||
+        compactB64.length % 4 !== 0 ||
+        !BASE64_PATTERN.test(compactB64)
+      ) {
+        res.status(400).json({
+          error: `File "${nameCheck.safeName}" encoding is invalid.`,
+        });
+        return;
+      }
+
+      const padding = compactB64.endsWith('==') ? 2 : compactB64.endsWith('=') ? 1 : 0;
+      const estimatedBytes = Math.floor((compactB64.length * 3) / 4) - padding;
+      if (estimatedBytes <= 0 || estimatedBytes > CAREER_MAX_FILE_BYTES) {
+        res.status(400).json({
+          error: `File "${nameCheck.safeName}" must be smaller than 4 MB.`,
+        });
+        return;
+      }
+      if (totalBytes + estimatedBytes > CAREER_MAX_TOTAL_BYTES) {
+        res.status(413).json({
+          error: 'Combined uploaded files exceed the 10 MB total limit.',
+        });
+        return;
+      }
+
+      const decoded = Buffer.from(compactB64, 'base64');
+      if (decoded.length === 0 || decoded.length > CAREER_MAX_FILE_BYTES) {
+        res.status(400).json({
+          error: `File "${nameCheck.safeName}" exceeds the 4 MB per-file limit.`,
+        });
+        return;
+      }
+      if (!hasValidMagicBytes(nameCheck.ext, decoded)) {
+        res.status(400).json({
+          error: `File "${nameCheck.safeName}" content does not match a valid ${nameCheck.ext.toUpperCase()} file.`,
+        });
+        return;
+      }
+
+      // Deduplicate sanitized filenames cleanly if two files share a name
+      let finalName = nameCheck.safeName;
+      let suffix = 2;
+      while (seenNames.has(finalName.toLowerCase())) {
+        const stem = nameCheck.safeName.slice(0, -nameCheck.ext.length);
+        finalName = `${stem}-${suffix}${nameCheck.ext}`;
+        suffix++;
+      }
+      seenNames.add(finalName.toLowerCase());
+
+      const rawCategory =
+        typeof entry.category === 'string' ? entry.category.trim().toLowerCase() : 'other';
+      const categoryLabel =
+        CAREER_ALLOWED_CATEGORIES[rawCategory] || CAREER_ALLOWED_CATEGORIES.other;
+
+      totalBytes += decoded.length;
+      validatedAttachments.push({
+        name: finalName,
+        ext: nameCheck.ext,
+        categoryLabel,
+        sizeBytes: decoded.length,
+        base64: decoded.toString('base64'),
+      });
+    }
+
+    const submittedAtIso = new Date().toISOString();
+    const year = submittedAtIso.slice(0, 4);
+    const referenceId = `ME-HR-${year}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+
+    const attachmentSummaries = validatedAttachments.map((file) => ({
+      name: file.name,
+      categoryLabel: file.categoryLabel,
+      sizeBytes: file.sizeBytes,
+    }));
+
+    const { apiKey, liveEmailEnabled, hrEmail, fromEmail } = getCareersMailEnv();
+
+    let deliveryMode: 'live-email' | 'queued-local' = 'queued-local';
+    let providerMessageId: string | null = null;
+    let providerFallback = false;
+
+    if (liveEmailEnabled) {
+      const subject = `[${referenceId}] Career Application: ${roleTitle} — ${fullName}`.slice(
+        0,
+        220
+      );
+
+      const safeAttachmentRowsHtml =
+        validatedAttachments.length > 0
+          ? validatedAttachments
+              .map(
+                (f) =>
+                  `<tr><td style="padding:6px 10px;border-bottom:1px solid #e3e2dc;font-family:monospace;font-size:12px;">${escapeHtml(
+                    f.name
+                  )}</td><td style="padding:6px 10px;border-bottom:1px solid #e3e2dc;font-size:12px;color:#525866;">${escapeHtml(
+                    f.categoryLabel
+                  )}</td><td style="padding:6px 10px;border-bottom:1px solid #e3e2dc;font-size:12px;color:#525866;text-align:right;">${escapeHtml(
+                    formatBytesHuman(f.sizeBytes)
+                  )}</td></tr>`
+              )
+              .join('')
+          : `<tr><td colspan="3" style="padding:8px 10px;font-size:12px;color:#525866;">No files attached.</td></tr>`;
+
+      const htmlBody = [
+        '<div style="font-family:Inter,Arial,sans-serif;color:#121417;max-width:640px;margin:0 auto;padding:24px;background:#faf9f6;border:1px solid #e3e2dc;">',
+        '<p style="margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#9a5b13;">Mahi Group · HR Notification</p>',
+        `<h2 style="margin:0 0 14px;font-size:20px;line-height:1.3;color:#121417;">New Career Application — ${escapeHtml(roleTitle)}</h2>`,
+        `<p style="margin:0 0 18px;font-size:12px;color:#525866;">Reference: <strong style="font-family:monospace;color:#121417;">${escapeHtml(
+          referenceId
+        )}</strong> &middot; Submitted ${escapeHtml(submittedAtIso)}</p>`,
+        '<table style="width:100%;border-collapse:collapse;background:#ffffff;border:1px solid #e3e2dc;margin-bottom:18px;">',
+        `<tr><td style="padding:8px 12px;border-bottom:1px solid #e3e2dc;font-size:12px;color:#525866;width:150px;">Applicant Name</td><td style="padding:8px 12px;border-bottom:1px solid #e3e2dc;font-size:13px;font-weight:600;">${escapeHtml(
+          fullName
+        )}</td></tr>`,
+        `<tr><td style="padding:8px 12px;border-bottom:1px solid #e3e2dc;font-size:12px;color:#525866;">Phone Number</td><td style="padding:8px 12px;border-bottom:1px solid #e3e2dc;font-size:13px;font-family:monospace;">${escapeHtml(
+          phone
+        )}</td></tr>`,
+        `<tr><td style="padding:8px 12px;border-bottom:1px solid #e3e2dc;font-size:12px;color:#525866;">Reply-To Email</td><td style="padding:8px 12px;border-bottom:1px solid #e3e2dc;font-size:13px;">${escapeHtml(
+          rawEmail || 'Not provided'
+        )}</td></tr>`,
+        `<tr><td style="padding:8px 12px;font-size:12px;color:#525866;">Position / Role</td><td style="padding:8px 12px;font-size:13px;">${escapeHtml(
+          roleTitle
+        )}</td></tr>`,
+        '</table>',
+        '<div style="background:#ffffff;border:1px solid #e3e2dc;padding:12px 14px;margin-bottom:18px;">',
+        '<p style="margin:0 0 6px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:#525866;">Applicant Message</p>',
+        `<p style="margin:0;font-size:13px;line-height:1.6;white-space:pre-wrap;color:#121417;">${escapeHtml(
+          message
+        )}</p>`,
+        '</div>',
+        '<p style="margin:0 0 6px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:#525866;">Attached Documents</p>',
+        '<table style="width:100%;border-collapse:collapse;background:#ffffff;border:1px solid #e3e2dc;">',
+        safeAttachmentRowsHtml,
+        '</table>',
+        '</div>',
+      ].join('');
+
+      const textBody = [
+        'MAHI GROUP — HR CAREER APPLICATION NOTIFICATION',
+        `Reference: ${referenceId}`,
+        `Submitted: ${submittedAtIso}`,
+        '',
+        `Position / Role: ${roleTitle}`,
+        `Applicant Name: ${fullName}`,
+        `Phone Number: ${phone}`,
+        `Email: ${rawEmail || 'Not provided'}`,
+        '',
+        'Applicant Message:',
+        message,
+        '',
+        `Attached Documents (${validatedAttachments.length}):`,
+        ...(validatedAttachments.length > 0
+          ? validatedAttachments.map(
+              (f) => `- ${f.name} (${f.categoryLabel}, ${formatBytesHuman(f.sizeBytes)})`
+            )
+          : ['- None']),
+      ].join('\n');
+
+      try {
+        const resendPayload: Record<string, unknown> = {
+          from: fromEmail,
+          to: [hrEmail],
+          subject,
+          html: htmlBody,
+          text: textBody,
+        };
+        if (rawEmail) {
+          resendPayload.reply_to = rawEmail;
+        }
+        if (validatedAttachments.length > 0) {
+          resendPayload.attachments = validatedAttachments.map((f) => ({
+            filename: f.name,
+            content: f.base64,
+          }));
+        }
+
+        const providerRes = await fetch(CAREER_RESEND_ENDPOINT, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(resendPayload),
+          signal: AbortSignal.timeout(12_000),
+        });
+
+        if (providerRes.ok) {
+          const data = (await providerRes.json().catch(() => null)) as { id?: unknown } | null;
+          deliveryMode = 'live-email';
+          providerMessageId = typeof data?.id === 'string' ? data.id.slice(0, 80) : null;
+        } else {
+          providerFallback = true;
+          console.warn(
+            `[careers/apply] Email provider rejected request (ref=${referenceId}, status=${providerRes.status})`
+          );
+        }
+      } catch {
+        providerFallback = true;
+        console.warn(`[careers/apply] Email provider dispatch failed (ref=${referenceId})`);
+      }
+    }
+
+    // Log strictly non-PII operational metadata
+    console.info(
+      `[careers/apply] Recorded ref=${referenceId} mode=${deliveryMode} files=${validatedAttachments.length} bytes=${totalBytes}`
+    );
+
+    res.status(200).json({
+      ok: true,
+      referenceId,
+      submittedAtIso,
+      deliveryMode,
+      providerFallback,
+      providerMessageId,
+      hrEmail,
+      roleTitle,
+      fullName,
+      phone,
+      email: rawEmail || null,
+      attachments: attachmentSummaries,
+      totalBytes,
+    });
+  }
+);
+
+// Secure Client Portal API (scrypt-hashed auth, signed Bearer tokens, RBAC-scoped tracking)
+app.use('/api/portal', createClientPortalRouter(checkSameOrigin));
+
+// Premium Cars Price Drop Alert Subscriptions
+app.use('/api/premium-cars', createPriceAlertRouter(checkSameOrigin));
+
+async function mountFrontend(server: http.Server) {
   if (isDevMode) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        allowedHosts: true,
+        ws: { server },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -739,9 +1346,9 @@ async function mountFrontend() {
 }
 
 async function startServer() {
-  await mountFrontend();
-
   const server = http.createServer(app);
+  await mountFrontend(server);
+
   let activePort = primaryPort;
   let triedFallback = false;
 

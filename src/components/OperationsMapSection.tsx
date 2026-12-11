@@ -172,7 +172,7 @@ const PROJECT_LOCATIONS: ProjectLocationNode[] = [
     id: 'blr-devanahalli-hq',
     scope: 'bangalore',
     code: 'BLR-01 · HQ',
-    name: 'Devanahalli Town · Mahi Group HQ',
+    name: 'Mahi Group',
     zoneLabel: 'Bangalore Rural Central Dispatch',
     coords: [77.71, 13.247],
     coordDisplay: '13.247° N, 77.710° E',
@@ -1010,7 +1010,7 @@ export function OperationsMapSection({
               </div>
               <ReadingTimeBadge
                 sectionId="operations-map"
-                seedText="Interactive Operations Map covering Devanahalli HQ, NH-44 BB Road, Aerospace Park SEZ, STRR Logistics Belt, Kempegowda Airport BLR, Nandi Hills, Hebbal ORR, Whitefield, Mumbai, Delhi NCR, Dubai Najmat Group LLC, Doha, and London Heathrow."
+                seedText="Interactive Operations Map covering Mahi Group, NH-44 BB Road, Aerospace Park SEZ, STRR Logistics Belt, Kempegowda Airport BLR, Nandi Hills, Hebbal ORR, Whitefield, Mumbai, Delhi NCR, Dubai Najmat Group LLC, Doha, and London Heathrow."
               />
             </div>
             <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#121417] dark:text-[#F7F7F4] text-balance">

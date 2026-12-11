@@ -1,4 +1,5 @@
-import { ArrowUpRight, Check, Download, MessageCircle, MessageSquare, PhoneCall } from 'lucide-react';
+import type { MouseEvent } from 'react';
+import { ArrowUp, ArrowUpRight, Check, Download, Lock, MessageCircle, MessageSquare, PhoneCall } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import {
   CAREERS_CONTACT,
@@ -25,6 +26,7 @@ interface FooterProps {
   onApplyForJobs?: () => void;
   onRequestCallback?: () => void;
   isCallbackActive?: boolean;
+  onOpenClientPortal?: () => void;
 }
 
 const SOCIAL_SITES = [
@@ -72,9 +74,22 @@ export function Footer({
   onApplyForJobs,
   onRequestCallback,
   isCallbackActive = false,
+  onOpenClientPortal,
 }: FooterProps) {
   const { t, language } = useLanguage();
   const prefersReducedMotion = useReducedMotion();
+  const backToTopLabel = t.nav.scrollTopLabel;
+
+  const handleScrollToTop = (event?: MouseEvent<HTMLAnchorElement | HTMLButtonElement>) => {
+    event?.preventDefault();
+    const behavior: ScrollBehavior = prefersReducedMotion ? 'auto' : 'smooth';
+    const heroEl = document.getElementById('top');
+    if (heroEl) {
+      heroEl.scrollIntoView({ behavior, block: 'start' });
+    } else {
+      window.scrollTo({ top: 0, behavior });
+    }
+  };
 
   const callbackLabel = isCallbackActive
     ? language === 'hi'
@@ -136,6 +151,7 @@ export function Footer({
           <div className="sm:col-span-2 lg:col-span-4">
             <a
               href="#top"
+              onClick={handleScrollToTop}
               className="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-tight text-[#121417]"
             >
               <span className="w-7 h-7 rounded-full overflow-hidden bg-black border-2 border-[#D69E56] shrink-0 mahi-logo-animated">
@@ -488,6 +504,24 @@ export function Footer({
                   {t.footer.quickLinks.certifications}
                 </a>
               </li>
+              {onOpenClientPortal && (
+                <li>
+                  <button
+                    type="button"
+                    onClick={onOpenClientPortal}
+                    className="inline-flex items-center gap-1.5 font-semibold text-[#121417] dark:text-[#F7F7F4] hover:text-[#9A5B13] dark:hover:text-[#F2B766] transition-colors cursor-pointer"
+                  >
+                    <Lock className="w-3.5 h-3.5 text-[#9A5B13] dark:text-[#F2B766] shrink-0" aria-hidden="true" />
+                    <span>
+                      {language === 'hi'
+                        ? 'क्लाइंट पोर्टल लॉगिन'
+                        : language === 'ar'
+                          ? 'دخول بوابة العملاء'
+                          : 'Client Portal Login'}
+                    </span>
+                  </button>
+                </li>
+              )}
               <li>
                 <button
                   type="button"
@@ -572,6 +606,30 @@ export function Footer({
                   info@mahi-group.com
                 </a>
               </li>
+              <li>
+                <a
+                  href="https://www.mahi-group.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  dir="ltr"
+                  className="official-website-blink inline-flex items-center font-mono text-xs font-semibold underline underline-offset-2 text-[#9A5B13] dark:text-[#F2B766] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] rounded-xs"
+                >
+                  www.mahi-group.com
+                </a>
+              </li>
+              <li className="pt-1 print:hidden">
+                <a
+                  href="#top"
+                  onClick={handleScrollToTop}
+                  className="group/top inline-flex items-center gap-1.5 font-medium text-[#9A5B13] dark:text-[#F2B766] hover:text-[#121417] dark:hover:text-[#F7F7F4] hover:underline underline-offset-4 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] rounded-xs"
+                >
+                  <ArrowUp
+                    className="w-3.5 h-3.5 shrink-0 transition-transform duration-150 ease-out group-hover/top:-translate-y-0.5 motion-reduce:transform-none"
+                    aria-hidden="true"
+                  />
+                  <span>{backToTopLabel}</span>
+                </a>
+              </li>
             </ul>
           </div>
         </div>
@@ -631,11 +689,29 @@ export function Footer({
           )}
         </div>
 
-        <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#525866]">
-          <span>
-            <BrandHighlightText text={t.footer.copyright} />
-          </span>
-          <span>{t.footer.tagline}</span>
+        <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#525866] dark:text-[#A5ACB8]">
+          <div className="flex flex-col md:flex-row md:items-center gap-1.5 md:gap-3 min-w-0">
+            <span>
+              <BrandHighlightText text={t.footer.copyright} />
+            </span>
+            <span aria-hidden="true" className="hidden md:inline text-[#C5C3BA] dark:text-[#3A404B]">
+              ·
+            </span>
+            <span>{t.footer.tagline}</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleScrollToTop}
+            aria-label={backToTopLabel}
+            className="group/scrolltop print:hidden inline-flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-md bg-white dark:bg-[#16191D] border border-[#D9D8D0] dark:border-[#2A2E35] hover:border-[#9A5B13] dark:hover:border-[#D69E56] text-xs font-semibold text-[#121417] dark:text-[#F7F7F4] hover:text-[#9A5B13] dark:hover:text-[#F2B766] transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F7F4] dark:focus-visible:ring-offset-[#0B0D10] focus-visible:ring-[#9A5B13]"
+          >
+            <span>{backToTopLabel}</span>
+            <ArrowUp
+              className="w-3.5 h-3.5 text-[#9A5B13] dark:text-[#F2B766] shrink-0 transition-transform duration-150 ease-out group-hover/scrolltop:-translate-y-0.5 motion-reduce:transform-none"
+              aria-hidden="true"
+            />
+          </button>
         </div>
       </div>
     </footer>

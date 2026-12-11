@@ -2,6 +2,10 @@ import { useState } from 'react';
 import { ArrowRight, Briefcase, Mail, MapPin, MessageCircle } from 'lucide-react';
 import { CAREERS_CONTACT, DivisionId } from '../data/enterpriseData';
 import { useLanguage } from '../i18n/LanguageContext';
+import {
+  CareerApplicationForm,
+  GENERAL_APPLICATION_ROLE,
+} from './CareerApplicationForm';
 import { ReadingTimeBadge } from './ReadingTimeBadge';
 
 export interface CareerOpening {
@@ -92,6 +96,10 @@ interface CareersSectionProps {
 
 export function CareersSection({ onApplyForJob }: CareersSectionProps) {
   const [filter, setFilter] = useState<CareerFilter>('all');
+  const [selectedRoleTitle, setSelectedRoleTitle] = useState<string>(
+    GENERAL_APPLICATION_ROLE
+  );
+  const [focusSignal, setFocusSignal] = useState(0);
   const { t } = useLanguage();
 
   const visibleOpenings =
@@ -99,17 +107,32 @@ export function CareersSection({ onApplyForJob }: CareersSectionProps) {
       ? CAREER_OPENINGS
       : CAREER_OPENINGS.filter((job) => job.division === filter);
 
+  const handleSelectRoleAndScroll = (roleTitle?: string) => {
+    setSelectedRoleTitle(roleTitle || GENERAL_APPLICATION_ROLE);
+    setFocusSignal((prev) => prev + 1);
+    const formEl = document.getElementById('careers-apply-form');
+    if (formEl) {
+      const reduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      formEl.scrollIntoView({
+        behavior: reduced ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    }
+  };
+
   return (
     <section
       id="careers"
-      className="py-7 sm:py-9 bg-white border-b border-[#E3E2DC]"
+      className="py-7 sm:py-9 bg-white dark:bg-[#111317] border-b border-[#E3E2DC] dark:border-[#2A2E35]"
     >
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header & General Apply CTA */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6">
           <div className="max-w-2xl">
             <div className="flex flex-wrap items-center gap-2.5 mb-2">
-              <div className="inline-flex items-center gap-2 text-xs font-medium text-[#9A5B13] tracking-wide">
+              <div className="inline-flex items-center gap-2 text-xs font-medium text-[#9A5B13] dark:text-[#D69E56] tracking-wide">
                 <Briefcase className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{t.careers.kicker}</span>
               </div>
@@ -122,22 +145,22 @@ export function CareersSection({ onApplyForJob }: CareersSectionProps) {
                 ].join(' ')}
               />
             </div>
-            <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#121417] text-balance">
+            <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#121417] dark:text-[#F7F7F4] text-balance">
               {t.careers.headline}
             </h2>
-            <p className="text-sm sm:text-base text-[#4B515C] leading-relaxed mt-2">
+            <p className="text-sm sm:text-base text-[#4B515C] dark:text-[#B4BAC5] leading-relaxed mt-2">
               {t.careers.subtext}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <a
-              href="#contact"
+              href="#careers-apply-form"
               onClick={(e) => {
                 e.preventDefault();
-                onApplyForJob();
+                handleSelectRoleAndScroll();
               }}
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] text-xs sm:text-sm font-semibold text-white bg-[#121417] hover:bg-[#272B30] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#9A5B13]"
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] text-xs sm:text-sm font-semibold text-white bg-[#121417] hover:bg-[#272B30] dark:bg-[#F7F7F4] dark:text-[#121417] dark:hover:bg-[#E5E4DE] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#9A5B13]"
             >
               <span>{t.careers.applyForJobsCta}</span>
               <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -145,9 +168,9 @@ export function CareersSection({ onApplyForJob }: CareersSectionProps) {
 
             <a
               href={`mailto:${CAREERS_CONTACT.email}?subject=Job%20Application%20%E2%80%94%20Mahi%20Group`}
-              className="inline-flex items-center justify-center gap-2 px-4 py-3 min-h-[44px] text-xs sm:text-sm font-semibold text-[#121417] bg-[#F7F7F4] border border-[#D9D8D0] hover:border-[#121417] rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13]"
+              className="inline-flex items-center justify-center gap-2 px-4 py-3 min-h-[44px] text-xs sm:text-sm font-semibold text-[#121417] dark:text-[#F7F7F4] bg-[#F7F7F4] dark:bg-[#1B1F25] border border-[#D9D8D0] dark:border-[#323740] hover:border-[#121417] dark:hover:border-[#D69E56] rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13]"
             >
-              <Mail className="w-4 h-4 text-[#9A5B13] shrink-0" aria-hidden="true" />
+              <Mail className="w-4 h-4 text-[#9A5B13] dark:text-[#D69E56] shrink-0" aria-hidden="true" />
               <span>{CAREERS_CONTACT.email}</span>
             </a>
 
@@ -168,7 +191,7 @@ export function CareersSection({ onApplyForJob }: CareersSectionProps) {
           <div
             role="tablist"
             aria-label="Filter open positions by division"
-            className="inline-flex items-center gap-1 p-1 bg-[#EBEAE4] rounded-lg overflow-x-auto max-w-full"
+            className="inline-flex items-center gap-1 p-1 bg-[#EBEAE4] dark:bg-[#1B1F25] rounded-lg overflow-x-auto max-w-full"
           >
             {(
               [
@@ -189,8 +212,8 @@ export function CareersSection({ onApplyForJob }: CareersSectionProps) {
                   onClick={() => setFilter(tab.id)}
                   className={`px-3.5 py-2 min-h-[36px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] ${
                     active
-                      ? 'bg-white text-[#121417] shadow-xs'
-                      : 'text-[#525866] hover:text-[#121417]'
+                      ? 'bg-white dark:bg-[#272C34] text-[#121417] dark:text-[#F7F7F4] shadow-xs'
+                      : 'text-[#525866] dark:text-[#9CA3AF] hover:text-[#121417] dark:hover:text-[#F7F7F4]'
                   }`}
                 >
                   {tab.label}
@@ -199,7 +222,7 @@ export function CareersSection({ onApplyForJob }: CareersSectionProps) {
             })}
           </div>
 
-          <div className="text-xs font-mono text-[#525866] tabular-nums">
+          <div className="text-xs font-mono text-[#525866] dark:text-[#9CA3AF] tabular-nums">
             {visibleOpenings.length} {t.careers.openRolesCount}
           </div>
         </div>
@@ -209,36 +232,48 @@ export function CareersSection({ onApplyForJob }: CareersSectionProps) {
           {visibleOpenings.map((job) => (
             <article
               key={job.id}
-              className="bg-[#FAF9F6] border border-[#E3E2DC] rounded-lg p-6 flex flex-col justify-between space-y-5 transition-colors hover:border-[#B9B7AE]"
+              className="bg-[#FAF9F6] dark:bg-[#16191D] border border-[#E3E2DC] dark:border-[#2A2E35] rounded-lg p-6 flex flex-col justify-between space-y-5 transition-colors hover:border-[#B9B7AE] dark:hover:border-[#434954]"
             >
               <div className="space-y-3">
-                <div className="flex flex-wrap items-center gap-2 text-xs text-[#525866]">
-                  <span className="font-mono font-medium text-[#9A5B13]">{job.code}</span>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-[#525866] dark:text-[#9CA3AF]">
+                  <span className="font-mono font-medium text-[#9A5B13] dark:text-[#D69E56]">
+                    {job.code}
+                  </span>
                   <span aria-hidden="true">·</span>
                   <span>{job.divisionLabel}</span>
                   <span aria-hidden="true">·</span>
                   <span>{job.type}</span>
                 </div>
 
-                <h3 className="font-display text-lg sm:text-xl font-bold text-[#121417] leading-snug">
+                <h3 className="font-display text-lg sm:text-xl font-bold text-[#121417] dark:text-[#F7F7F4] leading-snug">
                   {job.title}
                 </h3>
 
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#525866]">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#525866] dark:text-[#9CA3AF]">
                   <span className="inline-flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-[#9A5B13]" aria-hidden="true" />
+                    <MapPin
+                      className="w-3.5 h-3.5 text-[#9A5B13] dark:text-[#D69E56]"
+                      aria-hidden="true"
+                    />
                     <span>{job.location}</span>
                   </span>
                   <span aria-hidden="true">·</span>
-                  <span className="font-medium text-[#121417]">{job.experience}</span>
+                  <span className="font-medium text-[#121417] dark:text-[#F7F7F4]">
+                    {job.experience}
+                  </span>
                 </div>
 
-                <p className="text-sm text-[#4B515C] leading-relaxed">{job.summary}</p>
+                <p className="text-sm text-[#4B515C] dark:text-[#B4BAC5] leading-relaxed">
+                  {job.summary}
+                </p>
 
-                <ul className="space-y-1.5 pt-2 border-t border-[#E3E2DC] text-xs text-[#4B515C]">
+                <ul className="space-y-1.5 pt-2 border-t border-[#E3E2DC] dark:border-[#2A2E35] text-xs text-[#4B515C] dark:text-[#B4BAC5]">
                   {job.highlights.map((point) => (
                     <li key={point} className="flex items-start gap-2">
-                      <span className="text-[#9A5B13] font-bold" aria-hidden="true">
+                      <span
+                        className="text-[#9A5B13] dark:text-[#D69E56] font-bold"
+                        aria-hidden="true"
+                      >
                         —
                       </span>
                       <span>{point}</span>
@@ -247,24 +282,24 @@ export function CareersSection({ onApplyForJob }: CareersSectionProps) {
                 </ul>
               </div>
 
-              <div className="pt-4 border-t border-[#E3E2DC] flex flex-wrap items-center justify-between gap-3">
+              <div className="pt-4 border-t border-[#E3E2DC] dark:border-[#2A2E35] flex flex-wrap items-center justify-between gap-3">
                 <a
-                  href="#contact"
+                  href="#careers-apply-form"
                   onClick={(e) => {
                     e.preventDefault();
-                    onApplyForJob(job.title);
+                    handleSelectRoleAndScroll(job.title);
                   }}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[40px] text-xs font-semibold text-white bg-[#121417] hover:bg-[#272B30] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#9A5B13]"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[40px] text-xs font-semibold text-white bg-[#121417] hover:bg-[#272B30] dark:bg-[#F7F7F4] dark:text-[#121417] dark:hover:bg-[#E5E4DE] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#9A5B13]"
                 >
                   <span>{t.careers.applyRoleCta}</span>
                   <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 </a>
 
                 <a
-                  href={`mailto:info@mahi-group.com?subject=${encodeURIComponent(
+                  href={`mailto:${CAREERS_CONTACT.email}?subject=${encodeURIComponent(
                     `Application for ${job.title} (${job.code})`
                   )}`}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#9A5B13] hover:text-[#121417] underline underline-offset-4 transition-colors whitespace-nowrap py-1"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#9A5B13] dark:text-[#D69E56] hover:text-[#121417] dark:hover:text-[#F7F7F4] underline underline-offset-4 transition-colors whitespace-nowrap py-1"
                 >
                   <Mail className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>{t.careers.emailCvCta}</span>
@@ -273,6 +308,15 @@ export function CareersSection({ onApplyForJob }: CareersSectionProps) {
             </article>
           ))}
         </div>
+
+        {/* Multi-File HR Application Form */}
+        <CareerApplicationForm
+          openings={CAREER_OPENINGS}
+          selectedRoleTitle={selectedRoleTitle}
+          onSelectRoleTitle={setSelectedRoleTitle}
+          focusSignal={focusSignal}
+          onOpenFullDesk={onApplyForJob}
+        />
       </div>
     </section>
   );

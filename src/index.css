@@ -1374,3 +1374,179 @@ html.dark .mahi-logo-text-animated {
   }
 }
 
+/* Official website blinking link highlight (smooth, WCAG-safe cadence < 1Hz) */
+@keyframes officialWebsiteBlink {
+  0%, 100% {
+    opacity: 1;
+    color: #9A5B13;
+    text-shadow: 0 0 10px rgba(154, 91, 19, 0.35);
+  }
+  50% {
+    opacity: 0.25;
+    color: #121417;
+    text-shadow: none;
+  }
+}
+
+@keyframes officialWebsiteBlinkDark {
+  0%, 100% {
+    opacity: 1;
+    color: #F2B766;
+    text-shadow: 0 0 12px rgba(242, 183, 102, 0.5);
+  }
+  50% {
+    opacity: 0.28;
+    color: #F7F7F4;
+    text-shadow: none;
+  }
+}
+
+.official-website-blink {
+  animation: officialWebsiteBlink 1.35s ease-in-out infinite;
+  will-change: opacity;
+}
+
+html.dark .official-website-blink {
+  animation: officialWebsiteBlinkDark 1.35s ease-in-out infinite;
+}
+
+.official-website-blink:hover,
+.official-website-blink:focus-visible {
+  animation-play-state: paused;
+  opacity: 1;
+}
+
+@media print {
+  .official-website-blink {
+    animation: none !important;
+    opacity: 1 !important;
+    text-shadow: none !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Luxury 3D CSS Perspective Tilt & Scale Cards (DivisionsSection)
+   -------------------------------------------------------------------------- */
+.mahi-division-tilt-card {
+  position: relative;
+  transform-style: preserve-3d;
+  transform-origin: center center;
+  backface-visibility: hidden;
+  will-change: transform;
+  transform: perspective(1150px)
+    rotateX(var(--tilt-rx, 0deg))
+    rotateY(var(--tilt-ry, 0deg))
+    translate3d(0, var(--tilt-y, 0px), 0)
+    scale3d(var(--tilt-scale, 1), var(--tilt-scale, 1), 1);
+  transition:
+    transform 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 300ms ease,
+    box-shadow 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 300ms ease;
+}
+
+.mahi-division-tilt-card[data-tilt-active='true'] {
+  transition:
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 260ms ease,
+    box-shadow 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 260ms ease;
+}
+
+.mahi-division-tilt-card:active {
+  transform: perspective(1150px)
+    rotateX(var(--tilt-rx, 0deg))
+    rotateY(var(--tilt-ry, 0deg))
+    translate3d(0, calc(var(--tilt-y, 0px) + 1px), 0)
+    scale3d(0.992, 0.992, 1);
+}
+
+.mahi-division-tilt-clip {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.mahi-division-tilt-sheen {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      420px circle at var(--sheen-x, 50%) var(--sheen-y, 50%),
+      rgba(214, 158, 86, var(--sheen-alpha, 0.16)),
+      rgba(242, 183, 102, 0.05) 42%,
+      transparent 72%
+    ),
+    linear-gradient(
+      125deg,
+      rgba(255, 255, 255, 0.14) 0%,
+      transparent 38%,
+      rgba(214, 158, 86, 0.06) 100%
+    );
+  transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.dark .mahi-division-tilt-sheen {
+  background:
+    radial-gradient(
+      420px circle at var(--sheen-x, 50%) var(--sheen-y, 50%),
+      rgba(242, 183, 102, calc(var(--sheen-alpha, 0.16) + 0.05)),
+      rgba(214, 158, 86, 0.06) 44%,
+      transparent 74%
+    ),
+    linear-gradient(
+      125deg,
+      rgba(255, 255, 255, 0.06) 0%,
+      transparent 40%,
+      rgba(214, 158, 86, 0.08) 100%
+    );
+}
+
+.mahi-division-tilt-card[data-tilt-hovered='true'] .mahi-division-tilt-sheen {
+  opacity: 1;
+}
+
+.mahi-division-tilt-depth-sm,
+.mahi-division-tilt-depth-md {
+  transform-style: preserve-3d;
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mahi-division-tilt-card[data-tilt-hovered='true'] .mahi-division-tilt-depth-sm {
+  transform: translate3d(0, 0, 10px);
+}
+
+.mahi-division-tilt-card[data-tilt-hovered='true'] .mahi-division-tilt-depth-md {
+  transform: translate3d(0, 0, 16px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mahi-division-tilt-card,
+  .mahi-division-tilt-card[data-tilt-active='true'],
+  .mahi-division-tilt-card:active,
+  .mahi-division-tilt-card[data-tilt-hovered='true'] .mahi-division-tilt-depth-sm,
+  .mahi-division-tilt-card[data-tilt-hovered='true'] .mahi-division-tilt-depth-md {
+    transform: none !important;
+    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease !important;
+  }
+
+  .mahi-division-tilt-sheen {
+    display: none !important;
+  }
+}
+
+@media print {
+  .mahi-division-tilt-card {
+    transform: none !important;
+  }
+
+  .mahi-division-tilt-sheen {
+    display: none !important;
+  }
+}
+

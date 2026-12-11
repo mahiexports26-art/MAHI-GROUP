@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Menu, Search, X } from 'lucide-react';
+import { Lock, Menu, Search, ShieldCheck, X } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { CatalogItem, DivisionId } from '../data/enterpriseData';
+import { ScrollSpyTarget, useScrollSpy } from '../hooks/useScrollSpy';
 import { useLanguage } from '../i18n/LanguageContext';
 import { AmbientMusicPlayer } from './AmbientMusicPlayer';
 import { BrandHighlightText } from './BrandHighlightText';
@@ -25,46 +26,19 @@ interface NavbarProps {
   isMobileDrawerOpen?: boolean;
   onToggleMobileDrawer?: () => void;
   externalSearchSignal?: number;
+  onOpenClientPortal?: () => void;
+  isPortalAuthenticated?: boolean;
 }
 
 interface NavLinkConfig {
   label: string;
   href: string;
   sectionId: string;
-  /** Additional section IDs grouped inside the same CompactSectionHub band */
-  hubFallbackIds?: string[];
+  /** Additional section IDs grouped into the same scroll-spy band */
+  trackIds?: string[];
+  /** Track the enclosing CompactSectionHub wrapper for consistent bounds across tab switches */
+  matchHubContainer?: boolean;
   isCareers?: boolean;
-}
-
-interface ScrollSpyState {
-  activeHref: string | null;
-  sectionProgress: number; // 0..1 within active section band
-  isScrolled: boolean;
-}
-
-/**
- * Resolves the visible DOM container for a section anchor, handling
- * zero-height inactive anchor spans rendered by CompactSectionHub.
- */
-function resolveTrackedElement(link: NavLinkConfig): HTMLElement | null {
-  const direct = document.getElementById(link.sectionId);
-  if (direct) {
-    if (direct.offsetHeight > 0) {
-      return direct;
-    }
-    if (direct.parentElement && direct.parentElement.offsetHeight > 0) {
-      return direct.parentElement;
-    }
-  }
-  if (link.hubFallbackIds) {
-    for (const fallbackId of link.hubFallbackIds) {
-      const candidate = document.getElementById(fallbackId);
-      if (candidate && candidate.offsetHeight > 0) {
-        return candidate;
-      }
-    }
-  }
-  return null;
 }
 
 export function Navbar({
@@ -79,6 +53,8 @@ export function Navbar({
   isMobileDrawerOpen,
   onToggleMobileDrawer,
   externalSearchSignal = 0,
+  onOpenClientPortal,
+  isPortalAuthenticated = false,
 }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpenSignal, setSearchOpenSignal] = useState(0);
@@ -86,154 +62,93 @@ export function Navbar({
   const usesExternalDrawer = typeof onToggleMobileDrawer === 'function';
   const drawerExpanded = usesExternalDrawer ? Boolean(isMobileDrawerOpen) : mobileOpen;
   const effectiveSearchSignal = searchOpenSignal + externalSearchSignal;
-  const [spyState, setSpyState] = useState<ScrollSpyState>({
-    activeHref: null,
-    sectionProgress: 0,
-    isScrolled: false,
-  });
   const [hoveredNavHref, setHoveredNavHref] = useState<string | null>(null);
   const headerRef = useRef<HTMLElement | null>(null);
-  const clickLockRef = useRef<{ href: string; until: number } | null>(null);
+  const compactStripRef = useRef<HTMLElement | null>(null);
+  const compactLinkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
   const { t, language } = useLanguage();
-  const isRtl = language === 'ar';
   const prefersReducedMotion = useReducedMotion();
+
+  const portalLabel =
+    language === 'hi'
+      ? 'क्लाइंट पोर्टल'
+      : language === 'ar'
+        ? 'بوابة العملاء'
+        : 'Client Portal';
+  const portalShortLabel =
+    language === 'hi' ? 'पोर्टल' : language === 'ar' ? 'البوابة' : 'Portal';
 
   // Ordered to match exact top-to-bottom page flow so the scroll-spy bar glides monotonically
   const navLinks: NavLinkConfig[] = useMemo(
     () => [
       { label: t.nav.divisions, href: '#divisions', sectionId: 'divisions' },
-      { label: t.nav.catalog, href: '#portfolio', sectionId: 'portfolio' },
+      {
+        label: t.nav.catalog,
+        href: '#portfolio',
+        sectionId: 'portfolio',
+        trackIds: ['vehicle-sales'],
+      },
       {
         label: t.nav.careers,
         href: '#careers',
         sectionId: 'careers',
-        hubFallbackIds: ['department-leadership', 'team-directory'],
+        trackIds: ['department-leadership', 'team-directory'],
+        matchHubContainer: true,
         isCareers: true,
       },
       {
         label: t.nav.videos,
         href: '#media',
         sectionId: 'media',
-        hubFallbackIds: ['track-record', 'operations-map', 'client-testimonials', 'reviews'],
+        trackIds: ['track-record', 'operations-map', 'client-testimonials', 'reviews'],
+        matchHubContainer: true,
       },
       { label: t.nav.contact, href: '#contact', sectionId: 'contact' },
     ],
     [t.nav.divisions, t.nav.catalog, t.nav.careers, t.nav.videos, t.nav.contact]
   );
 
+  const spyTargets: ScrollSpyTarget[] = useMemo(
+    () =>
+      navLinks.map((link) => ({
+        id: link.href,
+        sectionIds: [link.sectionId, ...(link.trackIds ?? [])],
+        matchHubContainer: link.matchHubContainer,
+      })),
+    [navLinks]
+  );
+
+  const {
+    activeId: activeHref,
+    sectionProgress,
+    isScrolled,
+    lockActiveId,
+    clearLock,
+  } = useScrollSpy({
+    targets: spyTargets,
+    headerRef,
+    strictBounds: true,
+    bandPaddingPx: 32,
+  });
+
+  // Gently keep the active link horizontally centered in the tablet/mobile navbar strip
   useEffect(() => {
-    let rafId = 0;
+    if (!activeHref) return;
+    const strip = compactStripRef.current;
+    const activeEl = compactLinkRefs.current[activeHref];
+    if (!strip || !activeEl || strip.offsetParent === null) return;
 
-    const computeScrollSpy = () => {
-      const scrollY = window.scrollY;
-      const isScrolled = scrollY > 12;
-      const headerHeight = headerRef.current?.getBoundingClientRect().height ?? 98;
-      const probeY = scrollY + headerHeight + Math.min(140, window.innerHeight * 0.22);
+    const stripRect = strip.getBoundingClientRect();
+    const linkRect = activeEl.getBoundingClientRect();
+    const delta =
+      linkRect.left - stripRect.left - (stripRect.width / 2 - linkRect.width / 2);
+    if (Math.abs(delta) < 12) return;
 
-      const docHeight = document.documentElement.scrollHeight;
-      const nearBottom = scrollY + window.innerHeight >= docHeight - 48;
-
-      const bands = navLinks
-        .map((link) => {
-          const el = resolveTrackedElement(link);
-          if (!el) return null;
-          const rect = el.getBoundingClientRect();
-          const top = rect.top + scrollY;
-          const height = Math.max(1, rect.height);
-          return { href: link.href, top, bottom: top + height, height };
-        })
-        .filter((b): b is { href: string; top: number; bottom: number; height: number } => b !== null)
-        .sort((a, b) => a.top - b.top);
-
-      let nextHref: string | null = null;
-      let nextProgress = 0;
-
-      if (bands.length > 0) {
-        if (nearBottom) {
-          const last = bands[bands.length - 1];
-          nextHref = last.href;
-          nextProgress = 1;
-        } else if (probeY < bands[0].top) {
-          // Still inside Hero / Trust / MD Profile band above the first nav section
-          nextHref = null;
-          nextProgress = 0;
-        } else {
-          let activeBandIndex = 0;
-          for (let i = 0; i < bands.length; i += 1) {
-            if (probeY >= bands[i].top) {
-              activeBandIndex = i;
-            }
-          }
-          const band = bands[activeBandIndex];
-          const nextBand = bands[activeBandIndex + 1];
-          const spanEnd = nextBand ? nextBand.top : Math.max(band.bottom, docHeight - window.innerHeight * 0.5);
-          const spanLen = Math.max(1, spanEnd - band.top);
-          nextHref = band.href;
-          nextProgress = Math.min(1, Math.max(0, (probeY - band.top) / spanLen));
-        }
-      }
-
-      // Respect temporary click lock while smooth-scrolling to a chosen nav link
-      const lock = clickLockRef.current;
-      if (lock) {
-        if (Date.now() < lock.until && nextHref !== lock.href) {
-          nextHref = lock.href;
-          nextProgress = 0.25;
-        } else {
-          clickLockRef.current = null;
-        }
-      }
-
-      setSpyState((prev) => {
-        const prevPct = Math.round(prev.sectionProgress * 100);
-        const nextPct = Math.round(nextProgress * 100);
-        if (
-          prev.activeHref === nextHref &&
-          prev.isScrolled === isScrolled &&
-          prevPct === nextPct
-        ) {
-          return prev;
-        }
-        return {
-          activeHref: nextHref,
-          sectionProgress: nextProgress,
-          isScrolled,
-        };
-      });
-    };
-
-    const scheduleUpdate = () => {
-      if (rafId) cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(computeScrollSpy);
-    };
-
-    const cancelClickLockOnManualInput = () => {
-      clickLockRef.current = null;
-    };
-
-    computeScrollSpy();
-    window.addEventListener('scroll', scheduleUpdate, { passive: true });
-    window.addEventListener('resize', scheduleUpdate, { passive: true });
-    window.addEventListener('wheel', cancelClickLockOnManualInput, { passive: true });
-    window.addEventListener('touchstart', cancelClickLockOnManualInput, { passive: true });
-
-    const resizeObserver =
-      typeof ResizeObserver !== 'undefined'
-        ? new ResizeObserver(() => scheduleUpdate())
-        : null;
-    if (resizeObserver && document.body) {
-      resizeObserver.observe(document.body);
-    }
-
-    return () => {
-      if (rafId) cancelAnimationFrame(rafId);
-      window.removeEventListener('scroll', scheduleUpdate);
-      window.removeEventListener('resize', scheduleUpdate);
-      window.removeEventListener('wheel', cancelClickLockOnManualInput);
-      window.removeEventListener('touchstart', cancelClickLockOnManualInput);
-      resizeObserver?.disconnect();
-    };
-  }, [navLinks]);
+    strip.scrollTo({
+      left: strip.scrollLeft + delta,
+      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+    });
+  }, [activeHref, prefersReducedMotion]);
 
   const handleNavLinkClick = (
     event: React.MouseEvent<HTMLAnchorElement>,
@@ -244,8 +159,7 @@ export function Navbar({
       setMobileOpen(false);
     }
 
-    clickLockRef.current = { href: link.href, until: Date.now() + 750 };
-    setSpyState((prev) => ({ ...prev, activeHref: link.href, sectionProgress: 0.22 }));
+    lockActiveId(link.href, 950);
 
     if (link.isCareers && onCareers) {
       event.preventDefault();
@@ -259,7 +173,6 @@ export function Navbar({
     }
   };
 
-  const { activeHref, sectionProgress, isScrolled } = spyState;
   const activeBarScale = Math.max(0.18, sectionProgress);
   const activePct = Math.round(sectionProgress * 100);
 
@@ -277,6 +190,7 @@ export function Navbar({
   return (
     <header
       ref={headerRef}
+      data-primary-navbar="true"
       className={`sticky top-0 z-40 pt-[3px] bg-[#F7F7F4]/95 dark:bg-[#121417]/95 backdrop-blur-md border-b border-[#E3E2DC] dark:border-[#2A2E35] transition-[background-color,box-shadow,border-color] duration-200 print:hidden ${
         isScrolled ? 'shadow-[0_6px_20px_-8px_rgba(18,20,23,0.18)] dark:shadow-[0_8px_24px_-8px_rgba(0,0,0,0.55)]' : ''
       }`}
@@ -312,7 +226,7 @@ export function Navbar({
           href="#top"
           aria-current={activeHref === null ? 'page' : undefined}
           onClick={(e) => {
-            clickLockRef.current = null;
+            clearLock();
             if (onNavigateSection) {
               e.preventDefault();
               onNavigateSection('top');
@@ -345,6 +259,8 @@ export function Navbar({
               <a
                 key={link.sectionId}
                 href={link.href}
+                data-nav-section={link.sectionId}
+                data-active={isActive ? 'true' : 'false'}
                 aria-current={isActive ? 'location' : undefined}
                 onMouseEnter={() => setHoveredNavHref(link.href)}
                 onFocus={() => setHoveredNavHref(link.href)}
@@ -352,7 +268,7 @@ export function Navbar({
                 onClick={(e) => handleNavLinkClick(e, link)}
                 className={`relative px-2.5 xl:px-3 py-2 rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] ${
                   isActive
-                    ? 'text-[#9A5B13] dark:text-[#F2B766] font-semibold'
+                    ? 'text-[#8A4F0E] dark:text-[#F2B766] font-semibold'
                     : 'hover:text-[#121417] dark:hover:text-white'
                 }`}
               >
@@ -365,7 +281,7 @@ export function Navbar({
                         : { type: 'spring', stiffness: 420, damping: 36 }
                     }
                     aria-hidden="true"
-                    className="absolute inset-0 z-0 rounded-md bg-[#9A5B13]/10 dark:bg-[#F2B766]/14 border border-[#9A5B13]/30 dark:border-[#F2B766]/30"
+                    className="absolute inset-0 z-0 rounded-md bg-[#9A5B13]/12 dark:bg-[#F2B766]/16 border border-[#9A5B13]/35 dark:border-[#F2B766]/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] dark:shadow-none"
                   />
                 )}
 
@@ -383,12 +299,14 @@ export function Navbar({
                     className="absolute bottom-0 inset-x-2 z-10 h-[2.5px] rounded-full bg-[#9A5B13]/25 dark:bg-[#F2B766]/25 overflow-hidden"
                     aria-hidden="true"
                   >
-                    <span
-                      style={{
-                        transform: `scaleX(${activeBarScale})`,
-                        transformOrigin: isRtl ? 'right center' : 'left center',
-                      }}
-                      className="block w-full h-full rounded-full bg-[#9A5B13] dark:bg-[#F2B766] transition-transform duration-150 ease-out will-change-transform"
+                    <motion.span
+                      animate={{ scaleX: activeBarScale }}
+                      transition={
+                        prefersReducedMotion
+                          ? { duration: 0 }
+                          : { duration: 0.14, ease: 'easeOut' }
+                      }
+                      className="block w-full h-full origin-left rtl:origin-right rounded-full bg-[#9A5B13] dark:bg-[#F2B766] will-change-transform"
                     />
                   </motion.span>
                 )}
@@ -448,6 +366,27 @@ export function Navbar({
           <LanguageSwitcher />
           <PWAInstallButton variant="navbar" />
 
+          {onOpenClientPortal && (
+            <button
+              type="button"
+              onClick={onOpenClientPortal}
+              aria-label={portalLabel}
+              title={portalLabel}
+              className={`inline-flex items-center justify-center gap-1.5 px-2.5 xl:px-3 py-2 min-h-[38px] rounded-md border text-xs font-semibold transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] ${
+                isPortalAuthenticated
+                  ? 'border-[#126032]/60 dark:border-[#6EE7A8]/55 bg-[#EDF7F1] dark:bg-[#0F271A] text-[#126032] dark:text-[#6EE7A8]'
+                  : 'border-[#D9D8D0] dark:border-[#343942] bg-white dark:bg-[#16191D] text-[#121417] dark:text-[#F7F7F4] hover:border-[#9A5B13] dark:hover:border-[#D69E56] hover:text-[#9A5B13] dark:hover:text-[#F2B766]'
+              }`}
+            >
+              {isPortalAuthenticated ? (
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              ) : (
+                <Lock className="w-3.5 h-3.5 text-[#9A5B13] dark:text-[#F2B766] shrink-0" aria-hidden="true" />
+              )}
+              <span className="hidden xl:inline">{portalShortLabel}</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onRequestConsultation}
@@ -474,6 +413,73 @@ export function Navbar({
           </button>
         </div>
       </div>
+
+      {/* Compact Tablet & Mobile Scroll-Spy Link Strip (visible below lg) */}
+      <nav
+        ref={compactStripRef}
+        aria-label="Section navigation"
+        className="lg:hidden border-t border-[#E3E2DC]/80 dark:border-[#242830] bg-[#FAF9F5]/95 dark:bg-[#14171C]/95 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        <div className="max-w-[1280px] mx-auto px-3 sm:px-6 flex items-center gap-1 h-9 w-max min-w-full">
+          {navLinks.map((link) => {
+            const isActive = activeHref === link.href;
+            return (
+              <a
+                key={`compact-${link.sectionId}`}
+                ref={(node) => {
+                  compactLinkRefs.current[link.href] = node;
+                }}
+                href={link.href}
+                data-nav-section={link.sectionId}
+                data-active={isActive ? 'true' : 'false'}
+                aria-current={isActive ? 'location' : undefined}
+                onClick={(e) => handleNavLinkClick(e, link)}
+                className={`relative inline-flex items-center px-2.5 h-full text-xs whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#9A5B13] ${
+                  isActive
+                    ? 'text-[#8A4F0E] dark:text-[#F2B766] font-semibold'
+                    : 'text-[#525866] dark:text-[#A8AFB9] font-medium hover:text-[#121417] dark:hover:text-white'
+                }`}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="navbar-compact-scrollspy-bg"
+                    transition={
+                      prefersReducedMotion
+                        ? { duration: 0 }
+                        : { type: 'spring', stiffness: 420, damping: 36 }
+                    }
+                    aria-hidden="true"
+                    className="absolute inset-x-0.5 inset-y-1 rounded bg-[#9A5B13]/10 dark:bg-[#F2B766]/14"
+                  />
+                )}
+                <span className="relative z-10">{link.label}</span>
+                {isActive && (
+                  <motion.span
+                    layoutId="navbar-compact-sliding-bar"
+                    transition={
+                      prefersReducedMotion
+                        ? { duration: 0 }
+                        : { type: 'spring', stiffness: 420, damping: 34 }
+                    }
+                    aria-hidden="true"
+                    className="absolute bottom-0 inset-x-1.5 h-[2px] rounded-full bg-[#9A5B13]/25 dark:bg-[#F2B766]/25 overflow-hidden"
+                  >
+                    <motion.span
+                      animate={{ scaleX: activeBarScale }}
+                      transition={
+                        prefersReducedMotion
+                          ? { duration: 0 }
+                          : { duration: 0.14, ease: 'easeOut' }
+                      }
+                      className="block w-full h-full origin-left rtl:origin-right rounded-full bg-[#9A5B13] dark:bg-[#F2B766]"
+                    />
+                  </motion.span>
+                )}
+              </a>
+            );
+          })}
+        </div>
+      </nav>
 
       {/* Bottom Moving Gold Header Accent Line */}
       <div
@@ -532,6 +538,23 @@ export function Navbar({
             <LanguageSwitcher fullWidth />
             <PWAInstallButton variant="drawer" />
           </div>
+          {onOpenClientPortal && (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                onOpenClientPortal();
+              }}
+              className="w-full mt-2 inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-semibold rounded-md border border-[#9A5B13]/55 dark:border-[#D69E56]/55 bg-white dark:bg-[#16191D] text-[#121417] dark:text-[#F2B766] hover:border-[#9A5B13] transition-colors cursor-pointer"
+            >
+              {isPortalAuthenticated ? (
+                <ShieldCheck className="w-4 h-4 text-[#126032] dark:text-[#6EE7A8]" aria-hidden="true" />
+              ) : (
+                <Lock className="w-4 h-4 text-[#9A5B13] dark:text-[#F2B766]" aria-hidden="true" />
+              )}
+              <span>{portalLabel}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {

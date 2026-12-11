@@ -49,6 +49,7 @@ interface MobileBottomDrawerProps {
   onRequestConsultation: () => void;
   onOpenSearch: () => void;
   onOpenLiveChat: () => void;
+  onOpenClientPortal?: () => void;
   isLiveChatOpen?: boolean;
   activeHubTabs?: ActiveHubTabsState;
 }
@@ -289,6 +290,7 @@ export function MobileBottomDrawer({
   onRequestConsultation,
   onOpenSearch,
   onOpenLiveChat,
+  onOpenClientPortal,
   isLiveChatOpen = false,
   activeHubTabs,
 }: MobileBottomDrawerProps) {
@@ -1029,6 +1031,28 @@ export function MobileBottomDrawer({
                         <LanguageSwitcher fullWidth placement="up" />
                       </div>
                       <PWAInstallButton variant="drawer" />
+                      {onOpenClientPortal && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onClose();
+                            window.setTimeout(() => onOpenClientPortal(), 90);
+                          }}
+                          className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border border-[#9A5B13]/50 dark:border-[#D69E56]/50 bg-white dark:bg-[#1C2027] text-[#121417] dark:text-[#F2B766] hover:border-[#9A5B13] inline-flex items-center justify-center gap-2 text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13]"
+                        >
+                          <ShieldCheck
+                            className="w-4 h-4 text-[#9A5B13] dark:text-[#F2B766] shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span>
+                            {language === 'hi'
+                              ? 'क्लाइंट पोर्टल खोलें'
+                              : language === 'ar'
+                                ? 'فتح بوابة العملاء'
+                                : 'Open Client Portal'}
+                          </span>
+                        </button>
+                      )}
                     </div>
                   </div>
 

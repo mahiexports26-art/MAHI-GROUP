@@ -41,6 +41,7 @@ export function CompactSectionHub<T extends string>({
 
   return (
     <div
+      data-section-hub="true"
       className={`border-b ${
         isObsidian
           ? 'bg-[#121417] border-[#2A2E35] text-[#F7F7F4]'

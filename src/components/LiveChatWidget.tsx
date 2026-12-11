@@ -10,6 +10,7 @@ import {
   PREMIUM_CARS_CONTACT,
   REAL_ESTATE_BDM_CONTACT,
   REAL_ESTATE_CONTACT,
+  REAL_ESTATE_SALES_HEAD_CONTACT,
 } from '../data/enterpriseData';
 import { useLanguage } from '../i18n/LanguageContext';
 
@@ -50,7 +51,7 @@ const DESK_PROFILES: Record<
     email: REAL_ESTATE_BDM_CONTACT.email,
     whatsappUrl: REAL_ESTATE_BDM_CONTACT.whatsappUrl,
     greeting:
-      `Welcome to Mahi Group Real Estate Desk (${REAL_ESTATE_BDM_CONTACT.name}, ${REAL_ESTATE_BDM_CONTACT.phoneDisplay} · ${REAL_ESTATE_BDM_CONTACT.email}). Ask about North Bangalore NH-44 commercial lands, Aerospace Park villa plots, STRR industrial parcels, or site visits (Advisory Lead: ${REAL_ESTATE_CONTACT.name} ${REAL_ESTATE_CONTACT.phoneDisplay}).`,
+      `Welcome to Mahi Group Real Estate Desk (${REAL_ESTATE_SALES_HEAD_CONTACT.name}, ${REAL_ESTATE_SALES_HEAD_CONTACT.role}: ${REAL_ESTATE_SALES_HEAD_CONTACT.phoneDisplay} · ${REAL_ESTATE_BDM_CONTACT.name}: ${REAL_ESTATE_BDM_CONTACT.phoneDisplay} · ${REAL_ESTATE_SALES_HEAD_CONTACT.email}). Ask about North Bangalore NH-44 commercial lands, Aerospace Park villa plots, STRR industrial parcels, or site visits (Advisory Lead: ${REAL_ESTATE_CONTACT.name} ${REAL_ESTATE_CONTACT.phoneDisplay}).`,
   },
   manpower: {
     label: 'Manpower',
