@@ -1,4 +1,4 @@
-import { jsPDF } from 'jspdf';
+import { GState, jsPDF } from 'jspdf';
 import {
   DEPARTMENT_LEADERS,
   DIRECTOR_CONTACT,
@@ -23,6 +23,705 @@ import {
 
 export const BROCHURE_FILENAME = 'Mahi-Group-India-Brochure-2026.pdf';
 export const BROCHURE_STATIC_URL = STATIC_BROCHURE_PDF_URL;
+export const BROCHURE_WATERMARK_STORAGE_KEY = 'mahi_brochure_client_watermark_v1';
+export const BROCHURE_WATERMARK_EVENT = 'mahi-brochure-watermark-updated';
+export const BROCHURE_WATERMARK_PRESETS_KEY = 'mahi_brochure_watermark_presets_v1';
+export const BROCHURE_WATERMARK_PRESETS_EVENT = 'mahi-brochure-watermark-presets-updated';
+
+export type BrochureWatermarkStyle = 'diagonal' | 'tiled';
+
+export interface BrochurePdfOptions {
+  /** Custom client or company name stamped across every brochure page */
+  clientWatermark?: string;
+  /** When false, suppresses watermark even if clientWatermark or saved settings exist */
+  includeWatermark?: boolean;
+  /** Visual layout of the watermark across each page */
+  watermarkStyle?: BrochureWatermarkStyle;
+}
+
+export interface SavedBrochureWatermarkConfig {
+  enabled: boolean;
+  clientName: string;
+  style: BrochureWatermarkStyle;
+}
+
+const DEFAULT_WATERMARK_CONFIG: SavedBrochureWatermarkConfig = {
+  enabled: false,
+  clientName: '',
+  style: 'diagonal',
+};
+
+export function normalizeClientWatermarkName(raw?: string): string {
+  if (!raw) return '';
+  return raw.replace(/\s+/g, ' ').trim().slice(0, 48);
+}
+
+function sanitizePdfText(raw: string): string {
+  return raw
+    .replace(/₹/g, 'INR ')
+    .replace(/€/g, 'EUR ')
+    .replace(/£/g, 'GBP ')
+    .replace(/≈/g, '~')
+    .replace(/[–—]/g, '-')
+    .replace(/[‘’]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/•/g, '-')
+    .replace(/·/g, ' | ')
+    .replace(/×/g, 'x')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function isWinAnsiSafe(text: string): boolean {
+  return /^[\x20-\x7E\xA0-\xFF]*$/.test(text);
+}
+
+export function getBrochureDownloadFilename(clientWatermark?: string): string {
+  const normalized = normalizeClientWatermarkName(clientWatermark);
+  if (!normalized) return BROCHURE_FILENAME;
+  const slug = normalized
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 32);
+  if (!slug) {
+    return 'Mahi-Group-India-Brochure-2026-Client-Copy.pdf';
+  }
+  return `Mahi-Group-India-Brochure-2026-${slug}.pdf`;
+}
+
+export function loadBrochureWatermarkConfig(): SavedBrochureWatermarkConfig {
+  if (typeof window === 'undefined') return { ...DEFAULT_WATERMARK_CONFIG };
+  try {
+    const raw = window.localStorage.getItem(BROCHURE_WATERMARK_STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_WATERMARK_CONFIG };
+    const parsed = JSON.parse(raw) as Partial<SavedBrochureWatermarkConfig>;
+    return {
+      enabled: Boolean(parsed.enabled),
+      clientName: normalizeClientWatermarkName(
+        typeof parsed.clientName === 'string' ? parsed.clientName : ''
+      ),
+      style: parsed.style === 'tiled' ? 'tiled' : 'diagonal',
+    };
+  } catch {
+    return { ...DEFAULT_WATERMARK_CONFIG };
+  }
+}
+
+export function saveBrochureWatermarkConfig(config: SavedBrochureWatermarkConfig): void {
+  if (typeof window === 'undefined') return;
+  const sanitized: SavedBrochureWatermarkConfig = {
+    enabled: Boolean(config.enabled),
+    clientName: normalizeClientWatermarkName(config.clientName),
+    style: config.style === 'tiled' ? 'tiled' : 'diagonal',
+  };
+  try {
+    window.localStorage.setItem(BROCHURE_WATERMARK_STORAGE_KEY, JSON.stringify(sanitized));
+    window.dispatchEvent(new CustomEvent(BROCHURE_WATERMARK_EVENT, { detail: sanitized }));
+  } catch {
+    // Ignore storage quota / private-browsing failures cleanly
+  }
+}
+
+export interface BrochureWatermarkPreset {
+  id: string;
+  clientName: string;
+  style: BrochureWatermarkStyle;
+  isCustom: boolean;
+  usageCount: number;
+  lastUsedAt: number;
+}
+
+const DEFAULT_WATERMARK_PRESETS: BrochureWatermarkPreset[] = [
+  {
+    id: 'preset-najmat-dubai',
+    clientName: 'Najmat Al Najom Trading LLC Dubai',
+    style: 'diagonal',
+    isCustom: false,
+    usageCount: 0,
+    lastUsedAt: 0,
+  },
+  {
+    id: 'preset-mahi-enterprises',
+    clientName: 'Mahi Enterprises — Executive Copy',
+    style: 'diagonal',
+    isCustom: false,
+    usageCount: 0,
+    lastUsedAt: 0,
+  },
+  {
+    id: 'preset-biappa-advisory',
+    clientName: 'BIAPPA & North Bangalore Land Desk',
+    style: 'tiled',
+    isCustom: false,
+    usageCount: 0,
+    lastUsedAt: 0,
+  },
+  {
+    id: 'preset-gcc-exports',
+    clientName: 'GCC & UK Cold-Chain Procurement',
+    style: 'tiled',
+    isCustom: false,
+    usageCount: 0,
+    lastUsedAt: 0,
+  },
+  {
+    id: 'preset-confidential-board',
+    clientName: 'Confidential — Board & Tender Review',
+    style: 'diagonal',
+    isCustom: false,
+    usageCount: 0,
+    lastUsedAt: 0,
+  },
+];
+
+const MAX_SAVED_PRESETS = 16;
+
+function sortWatermarkPresets(presets: BrochureWatermarkPreset[]): BrochureWatermarkPreset[] {
+  return [...presets].sort((a, b) => {
+    if (a.isCustom !== b.isCustom) return a.isCustom ? -1 : 1;
+    if (b.usageCount !== a.usageCount) return b.usageCount - a.usageCount;
+    if (b.lastUsedAt !== a.lastUsedAt) return b.lastUsedAt - a.lastUsedAt;
+    return a.clientName.localeCompare(b.clientName);
+  });
+}
+
+function persistWatermarkPresets(presets: BrochureWatermarkPreset[]): BrochureWatermarkPreset[] {
+  const sorted = sortWatermarkPresets(presets).slice(0, MAX_SAVED_PRESETS);
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(BROCHURE_WATERMARK_PRESETS_KEY, JSON.stringify(sorted));
+      window.dispatchEvent(new CustomEvent(BROCHURE_WATERMARK_PRESETS_EVENT, { detail: sorted }));
+    } catch {
+      // Ignore storage quota / private-browsing failures cleanly
+    }
+  }
+  return sorted;
+}
+
+export function loadBrochureWatermarkPresets(): BrochureWatermarkPreset[] {
+  if (typeof window === 'undefined') return [...DEFAULT_WATERMARK_PRESETS];
+  try {
+    const raw = window.localStorage.getItem(BROCHURE_WATERMARK_PRESETS_KEY);
+    if (raw === null) {
+      return sortWatermarkPresets(DEFAULT_WATERMARK_PRESETS);
+    }
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      return sortWatermarkPresets(DEFAULT_WATERMARK_PRESETS);
+    }
+    const cleaned: BrochureWatermarkPreset[] = [];
+    const seenKeys = new Set<string>();
+
+    for (const entry of parsed) {
+      if (!entry || typeof entry !== 'object') continue;
+      const clientName = normalizeClientWatermarkName(
+        typeof entry.clientName === 'string' ? entry.clientName : ''
+      );
+      if (!clientName) continue;
+      const dedupeKey = clientName.toLowerCase();
+      if (seenKeys.has(dedupeKey)) continue;
+      seenKeys.add(dedupeKey);
+
+      cleaned.push({
+        id:
+          typeof entry.id === 'string' && entry.id.trim()
+            ? entry.id.trim()
+            : `preset-${dedupeKey.replace(/[^a-z0-9]+/g, '-')}`,
+        clientName,
+        style: entry.style === 'tiled' ? 'tiled' : 'diagonal',
+        isCustom: Boolean(entry.isCustom),
+        usageCount:
+          typeof entry.usageCount === 'number' && Number.isFinite(entry.usageCount)
+            ? Math.max(0, Math.floor(entry.usageCount))
+            : 0,
+        lastUsedAt:
+          typeof entry.lastUsedAt === 'number' && Number.isFinite(entry.lastUsedAt)
+            ? entry.lastUsedAt
+            : 0,
+      });
+    }
+
+    return sortWatermarkPresets(cleaned);
+  } catch {
+    return sortWatermarkPresets(DEFAULT_WATERMARK_PRESETS);
+  }
+}
+
+export function saveBrochureWatermarkPreset(
+  clientNameRaw: string,
+  style: BrochureWatermarkStyle
+): BrochureWatermarkPreset[] {
+  const clientName = normalizeClientWatermarkName(clientNameRaw);
+  const current = loadBrochureWatermarkPresets();
+  if (!clientName) return current;
+
+  const existingIdx = current.findIndex(
+    (p) => p.clientName.toLowerCase() === clientName.toLowerCase()
+  );
+  const now = Date.now();
+
+  if (existingIdx >= 0) {
+    const updated = [...current];
+    updated[existingIdx] = {
+      ...updated[existingIdx],
+      clientName,
+      style,
+      isCustom: true,
+      lastUsedAt: now,
+    };
+    return persistWatermarkPresets(updated);
+  }
+
+  const nextPreset: BrochureWatermarkPreset = {
+    id: `custom-${now}-${Math.random().toString(36).slice(2, 6)}`,
+    clientName,
+    style,
+    isCustom: true,
+    usageCount: 0,
+    lastUsedAt: now,
+  };
+  return persistWatermarkPresets([nextPreset, ...current]);
+}
+
+export function recordBrochureWatermarkUsage(
+  clientNameRaw: string,
+  style: BrochureWatermarkStyle
+): BrochureWatermarkPreset[] {
+  const clientName = normalizeClientWatermarkName(clientNameRaw);
+  const current = loadBrochureWatermarkPresets();
+  if (!clientName) return current;
+
+  const existingIdx = current.findIndex(
+    (p) => p.clientName.toLowerCase() === clientName.toLowerCase()
+  );
+  const now = Date.now();
+
+  if (existingIdx >= 0) {
+    const updated = [...current];
+    updated[existingIdx] = {
+      ...updated[existingIdx],
+      clientName,
+      style,
+      usageCount: updated[existingIdx].usageCount + 1,
+      lastUsedAt: now,
+    };
+    return persistWatermarkPresets(updated);
+  }
+
+  const nextPreset: BrochureWatermarkPreset = {
+    id: `custom-${now}-${Math.random().toString(36).slice(2, 6)}`,
+    clientName,
+    style,
+    isCustom: true,
+    usageCount: 1,
+    lastUsedAt: now,
+  };
+  return persistWatermarkPresets([nextPreset, ...current]);
+}
+
+export function deleteBrochureWatermarkPreset(id: string): BrochureWatermarkPreset[] {
+  const current = loadBrochureWatermarkPresets();
+  const filtered = current.filter((p) => p.id !== id);
+  return persistWatermarkPresets(filtered);
+}
+
+export function resetDefaultBrochureWatermarkPresets(): BrochureWatermarkPreset[] {
+  const current = loadBrochureWatermarkPresets();
+  const customOnly = current.filter((p) => p.isCustom);
+  const seen = new Set(customOnly.map((p) => p.clientName.toLowerCase()));
+  const restoredDefaults = DEFAULT_WATERMARK_PRESETS.filter(
+    (d) => !seen.has(d.clientName.toLowerCase())
+  );
+  return persistWatermarkPresets([...customOnly, ...restoredDefaults]);
+}
+
+export const DEFAULT_WATERMARK_PRESETS_COUNT = DEFAULT_WATERMARK_PRESETS.length;
+
+export function restoreFactoryDefaultBrochureWatermarkPresets(): BrochureWatermarkPreset[] {
+  return persistWatermarkPresets(DEFAULT_WATERMARK_PRESETS.map((preset) => ({ ...preset })));
+}
+
+export interface BrochureWatermarkBackupPayload {
+  schemaVersion: 1;
+  exportedAt: string;
+  website: string;
+  activeWatermarkConfig: SavedBrochureWatermarkConfig;
+  presetsCount: number;
+  presets: BrochureWatermarkPreset[];
+}
+
+export function exportBrochureWatermarkPresetsJson(): {
+  filename: string;
+  presetsCount: number;
+} {
+  const presets = loadBrochureWatermarkPresets();
+  const activeWatermarkConfig = loadBrochureWatermarkConfig();
+  const payload: BrochureWatermarkBackupPayload = {
+    schemaVersion: 1,
+    exportedAt: new Date().toISOString(),
+    website: WEBSITE_DOMAIN,
+    activeWatermarkConfig,
+    presetsCount: presets.length,
+    presets,
+  };
+
+  const dateStamp = new Date().toISOString().slice(0, 10);
+  const filename = `mahi-group-watermark-presets-${dateStamp}.json`;
+
+  if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: 'application/json;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+
+  return { filename, presetsCount: presets.length };
+}
+
+export type BrochureWatermarkImportResult =
+  | {
+      ok: true;
+      presets: BrochureWatermarkPreset[];
+      importedCount: number;
+      restoredActiveConfig: boolean;
+    }
+  | {
+      ok: false;
+      reason: 'invalid-json' | 'invalid-schema' | 'no-valid-presets';
+    };
+
+export function importBrochureWatermarkPresetsJson(
+  rawJsonText: string
+): BrochureWatermarkImportResult {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawJsonText);
+  } catch {
+    return { ok: false, reason: 'invalid-json' };
+  }
+
+  let candidateList: unknown[] | null = null;
+  let activeCandidate: Partial<SavedBrochureWatermarkConfig> | null = null;
+
+  if (Array.isArray(parsed)) {
+    candidateList = parsed;
+  } else if (parsed && typeof parsed === 'object') {
+    const obj = parsed as Record<string, unknown>;
+    if (Array.isArray(obj.presets)) {
+      candidateList = obj.presets;
+    }
+    if (obj.activeWatermarkConfig && typeof obj.activeWatermarkConfig === 'object') {
+      activeCandidate = obj.activeWatermarkConfig as Partial<SavedBrochureWatermarkConfig>;
+    }
+  }
+
+  if (!candidateList) {
+    return { ok: false, reason: 'invalid-schema' };
+  }
+
+  const parsedPresets: BrochureWatermarkPreset[] = [];
+  const seenKeys = new Set<string>();
+  const now = Date.now();
+
+  for (const item of candidateList) {
+    if (!item || typeof item !== 'object') continue;
+    const entry = item as Record<string, unknown>;
+    const clientName = normalizeClientWatermarkName(
+      typeof entry.clientName === 'string' ? entry.clientName : ''
+    );
+    if (!clientName) continue;
+
+    const dedupeKey = clientName.toLowerCase();
+    if (seenKeys.has(dedupeKey)) continue;
+    seenKeys.add(dedupeKey);
+
+    parsedPresets.push({
+      id:
+        typeof entry.id === 'string' && entry.id.trim()
+          ? entry.id.trim().slice(0, 64)
+          : `imported-${now}-${dedupeKey.replace(/[^a-z0-9]+/g, '-').slice(0, 24)}`,
+      clientName,
+      style: entry.style === 'tiled' ? 'tiled' : 'diagonal',
+      isCustom: typeof entry.isCustom === 'boolean' ? entry.isCustom : true,
+      usageCount:
+        typeof entry.usageCount === 'number' && Number.isFinite(entry.usageCount)
+          ? Math.max(0, Math.floor(entry.usageCount))
+          : 0,
+      lastUsedAt:
+        typeof entry.lastUsedAt === 'number' && Number.isFinite(entry.lastUsedAt)
+          ? entry.lastUsedAt
+          : 0,
+    });
+  }
+
+  if (parsedPresets.length === 0 && !activeCandidate) {
+    return { ok: false, reason: 'no-valid-presets' };
+  }
+
+  // Merge imported presets cleanly with existing presets (preserving higher usage counts & newest timestamps)
+  const existing = loadBrochureWatermarkPresets();
+  const mergedMap = new Map<string, BrochureWatermarkPreset>();
+
+  for (const ex of existing) {
+    mergedMap.set(ex.clientName.toLowerCase(), ex);
+  }
+
+  for (const imp of parsedPresets) {
+    const key = imp.clientName.toLowerCase();
+    const prev = mergedMap.get(key);
+    if (prev) {
+      mergedMap.set(key, {
+        ...prev,
+        clientName: imp.clientName,
+        style: imp.style,
+        isCustom: prev.isCustom || imp.isCustom,
+        usageCount: Math.max(prev.usageCount, imp.usageCount),
+        lastUsedAt: Math.max(prev.lastUsedAt, imp.lastUsedAt),
+      });
+    } else {
+      mergedMap.set(key, imp);
+    }
+  }
+
+  const savedPresets = persistWatermarkPresets(Array.from(mergedMap.values()));
+
+  let restoredActiveConfig = false;
+  if (activeCandidate) {
+    const cleanActiveName = normalizeClientWatermarkName(
+      typeof activeCandidate.clientName === 'string' ? activeCandidate.clientName : ''
+    );
+    saveBrochureWatermarkConfig({
+      enabled: Boolean(activeCandidate.enabled),
+      clientName: cleanActiveName,
+      style: activeCandidate.style === 'tiled' ? 'tiled' : 'diagonal',
+    });
+    restoredActiveConfig = true;
+  }
+
+  return {
+    ok: true,
+    presets: savedPresets,
+    importedCount: parsedPresets.length,
+    restoredActiveConfig,
+  };
+}
+
+function resolveEffectiveWatermark(options?: BrochurePdfOptions): {
+  clientName: string;
+  style: BrochureWatermarkStyle;
+} {
+  if (options?.includeWatermark === false) {
+    return { clientName: '', style: options.watermarkStyle ?? 'diagonal' };
+  }
+  if (options && Object.prototype.hasOwnProperty.call(options, 'clientWatermark')) {
+    return {
+      clientName: normalizeClientWatermarkName(options.clientWatermark),
+      style: options.watermarkStyle ?? 'diagonal',
+    };
+  }
+  const saved = loadBrochureWatermarkConfig();
+  if (saved.enabled && saved.clientName) {
+    return {
+      clientName: saved.clientName,
+      style: options?.watermarkStyle ?? saved.style,
+    };
+  }
+  return { clientName: '', style: options?.watermarkStyle ?? 'diagonal' };
+}
+
+function createUnicodeWatermarkStampDataUrl(
+  clientName: string,
+  subLabel: string,
+  fontPx: number
+): { dataUrl: string; widthMm: number; heightMm: number } | null {
+  if (typeof document === 'undefined') return null;
+  try {
+    const canvas = document.createElement('canvas');
+    const pxWidth = 720;
+    const pxHeight = 280;
+    canvas.width = pxWidth;
+    canvas.height = pxHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    ctx.clearRect(0, 0, pxWidth, pxHeight);
+    ctx.save();
+    ctx.translate(pxWidth / 2, pxHeight / 2);
+    ctx.rotate((-32 * Math.PI) / 180);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    ctx.font = `700 ${Math.round(fontPx * 0.42)}px "Inter", "Noto Sans Devanagari", "Noto Sans Arabic", sans-serif`;
+    ctx.fillStyle = 'rgba(154, 91, 19, 0.20)';
+    ctx.fillText(subLabel, 0, -fontPx * 0.72);
+
+    ctx.font = `800 ${fontPx}px "Inter", "Noto Sans Devanagari", "Noto Sans Arabic", sans-serif`;
+    ctx.fillStyle = 'rgba(18, 20, 23, 0.14)';
+    ctx.fillText(clientName, 0, fontPx * 0.12, pxWidth * 0.88);
+
+    ctx.restore();
+    return {
+      dataUrl: canvas.toDataURL('image/png'),
+      widthMm: 148,
+      heightMm: 57,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function applyClientWatermarkToAllPages(
+  doc: jsPDF,
+  clientName: string,
+  style: BrochureWatermarkStyle
+): void {
+  const cleanName = normalizeClientWatermarkName(clientName);
+  if (!cleanName) return;
+
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const totalPages = doc.getNumberOfPages();
+  const winAnsiSafe = isWinAnsiSafe(cleanName);
+  const safeName = sanitizePdfText(cleanName);
+  const unicodePrimaryStamp = winAnsiSafe
+    ? null
+    : createUnicodeWatermarkStampDataUrl(cleanName, 'PREPARED EXCLUSIVELY FOR', 44);
+
+  const mainFontSize =
+    safeName.length > 34 ? 19 : safeName.length > 24 ? 23 : safeName.length > 16 ? 27 : 31;
+  const secondaryFontSize = safeName.length > 26 ? 11.5 : 13.5;
+
+  for (let p = 1; p <= totalPages; p += 1) {
+    doc.setPage(p);
+
+    // Subtle executive attribution ribbon immediately above the page footer divider
+    if (winAnsiSafe) {
+      doc.setTextColor(154, 91, 19);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(6.6);
+      doc.text(
+        `PREPARED EXCLUSIVELY FOR: ${safeName.toUpperCase()}`,
+        pageWidth / 2,
+        pageHeight - 15.3,
+        { align: 'center' }
+      );
+    } else {
+      doc.setTextColor(154, 91, 19);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(6.6);
+      doc.text(
+        'PREPARED EXCLUSIVELY FOR CLIENT DISTRIBUTION · CONFIDENTIAL',
+        pageWidth / 2,
+        pageHeight - 15.3,
+        { align: 'center' }
+      );
+    }
+
+    // Translucent watermark layer over page content & cards
+    let usedGState = false;
+    try {
+      doc.saveGraphicsState();
+      doc.setGState(new GState({ opacity: 0.095 }));
+      usedGState = true;
+    } catch {
+      usedGState = false;
+    }
+
+    if (!winAnsiSafe && unicodePrimaryStamp) {
+      if (style === 'tiled') {
+        const positions = [
+          { cx: pageWidth * 0.31, cy: pageHeight * 0.27 },
+          { cx: pageWidth * 0.71, cy: pageHeight * 0.27 },
+          { cx: pageWidth * 0.31, cy: pageHeight * 0.54 },
+          { cx: pageWidth * 0.71, cy: pageHeight * 0.54 },
+          { cx: pageWidth * 0.31, cy: pageHeight * 0.8 },
+          { cx: pageWidth * 0.71, cy: pageHeight * 0.8 },
+        ];
+        const w = 96;
+        const h = 37;
+        positions.forEach(({ cx, cy }) => {
+          doc.addImage(unicodePrimaryStamp.dataUrl, 'PNG', cx - w / 2, cy - h / 2, w, h);
+        });
+      } else {
+        const w = unicodePrimaryStamp.widthMm;
+        const h = unicodePrimaryStamp.heightMm;
+        doc.addImage(
+          unicodePrimaryStamp.dataUrl,
+          'PNG',
+          pageWidth / 2 - w / 2,
+          pageHeight * 0.53 - h / 2,
+          w,
+          h
+        );
+      }
+    } else {
+      const displayUpper = safeName.toUpperCase();
+      doc.setTextColor(usedGState ? 18 : 216, usedGState ? 20 : 215, usedGState ? 23 : 210);
+
+      if (style === 'tiled') {
+        const cols = [pageWidth * 0.29, pageWidth * 0.71];
+        const rows = [pageHeight * 0.26, pageHeight * 0.53, pageHeight * 0.79];
+        const tiledFont = safeName.length > 26 ? 11.5 : safeName.length > 18 ? 13.5 : 15.5;
+
+        rows.forEach((ry) => {
+          cols.forEach((cx) => {
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(6.8);
+            doc.text('CONFIDENTIAL · PREPARED FOR', cx - 3.8, ry - 5.2, {
+              align: 'center',
+              angle: 33,
+            });
+            doc.setFontSize(tiledFont);
+            doc.text(displayUpper, cx, ry, {
+              align: 'center',
+              angle: 33,
+            });
+          });
+        });
+      } else {
+        // Centerpiece diagonal watermark + two soft corner echoes
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.5);
+        doc.text('CONFIDENTIAL · PREPARED EXCLUSIVELY FOR', pageWidth / 2 - 6.5, pageHeight * 0.53 - 9, {
+          align: 'center',
+          angle: 34,
+        });
+        doc.setFontSize(mainFontSize);
+        doc.text(displayUpper, pageWidth / 2, pageHeight * 0.53, {
+          align: 'center',
+          angle: 34,
+        });
+
+        doc.setFontSize(secondaryFontSize);
+        doc.text(displayUpper, pageWidth * 0.27, pageHeight * 0.25, {
+          align: 'center',
+          angle: 34,
+        });
+        doc.text(displayUpper, pageWidth * 0.73, pageHeight * 0.8, {
+          align: 'center',
+          angle: 34,
+        });
+      }
+    }
+
+    if (usedGState) {
+      try {
+        doc.restoreGraphicsState();
+      } catch {
+        // Safe no-op
+      }
+    }
+  }
+}
 
 interface LoadedImage {
   dataUrl: string;
@@ -120,7 +819,7 @@ function drawSafeImageBox(
   doc.text(fallbackCaption, x + w / 2, y + h / 2 + 1, { align: 'center' });
 }
 
-async function buildBrochureDocument(): Promise<jsPDF> {
+async function buildBrochureDocument(options?: BrochurePdfOptions): Promise<jsPDF> {
   const [
     heroSkyline,
     movingCars,
@@ -595,13 +1294,20 @@ async function buildBrochureDocument(): Promise<jsPDF> {
 
   drawFooter();
 
+  const effectiveWatermark = resolveEffectiveWatermark(options);
+  if (effectiveWatermark.clientName) {
+    applyClientWatermarkToAllPages(doc, effectiveWatermark.clientName, effectiveWatermark.style);
+  }
+
   return doc;
 }
 
-export async function createBrochurePdfBlobUrl(): Promise<string> {
+export async function createBrochurePdfBlobUrl(options?: BrochurePdfOptions): Promise<string> {
   const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  const { clientName } = resolveEffectiveWatermark(options);
+  const hasCustomWatermark = Boolean(clientName);
 
-  if (isOffline) {
+  if (isOffline && !hasCustomWatermark) {
     const cachedBlob = await readCachedBrochureBlob();
     if (cachedBlob) {
       return URL.createObjectURL(cachedBlob);
@@ -609,9 +1315,11 @@ export async function createBrochurePdfBlobUrl(): Promise<string> {
   }
 
   try {
-    const doc = await buildBrochureDocument();
+    const doc = await buildBrochureDocument(options);
     const blob = doc.output('blob');
-    void storeGeneratedBrochureInCache(blob);
+    if (!hasCustomWatermark) {
+      void storeGeneratedBrochureInCache(blob);
+    }
     return URL.createObjectURL(blob);
   } catch {
     const cachedBlob = await readCachedBrochureBlob();
@@ -626,10 +1334,17 @@ export async function createBrochurePdfBlobUrl(): Promise<string> {
   }
 }
 
-export async function downloadPremiumBrochurePdf(): Promise<void> {
+export async function downloadPremiumBrochurePdf(options?: BrochurePdfOptions): Promise<void> {
   const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  const { clientName, style } = resolveEffectiveWatermark(options);
+  const hasCustomWatermark = Boolean(clientName);
+  const downloadFilename = getBrochureDownloadFilename(clientName);
 
-  if (isOffline) {
+  if (hasCustomWatermark) {
+    recordBrochureWatermarkUsage(clientName, style);
+  }
+
+  if (isOffline && !hasCustomWatermark) {
     const cachedBlob = await readCachedBrochureBlob();
     if (cachedBlob) {
       const url = URL.createObjectURL(cachedBlob);
@@ -645,11 +1360,27 @@ export async function downloadPremiumBrochurePdf(): Promise<void> {
   }
 
   try {
-    const doc = await buildBrochureDocument();
+    const doc = await buildBrochureDocument(options);
     const blob = doc.output('blob');
-    void storeGeneratedBrochureInCache(blob);
-    doc.save(BROCHURE_FILENAME);
+    if (!hasCustomWatermark) {
+      void storeGeneratedBrochureInCache(blob);
+    }
+    doc.save(downloadFilename);
   } catch {
+    if (isOffline) {
+      const cachedBlob = await readCachedBrochureBlob();
+      if (cachedBlob) {
+        const url = URL.createObjectURL(cachedBlob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = downloadFilename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+        return;
+      }
+    }
     const link = document.createElement('a');
     link.href = STATIC_BROCHURE_PDF_URL;
     link.download = BROCHURE_FILENAME;
@@ -658,3 +1389,5 @@ export async function downloadPremiumBrochurePdf(): Promise<void> {
     document.body.removeChild(link);
   }
 }
+
+

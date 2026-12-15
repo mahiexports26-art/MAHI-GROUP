@@ -312,19 +312,19 @@ const LOYALTY_ENTRIES: CustomerLoyaltyEntry[] = [
       en: {
         metric: '4.9 / 5.0',
         headline: 'Client satisfaction across 4 operating divisions',
-        location: '20+ verified reviews',
+        location: '24+ verified reviews',
         timeframe: 'Zero title disputes',
       },
       hi: {
         metric: '4.9 / 5.0',
         headline: 'सभी 4 विभागों में सत्यापित ग्राहक संतुष्टि',
-        location: '20+ सत्यापित समीक्षाएँ',
+        location: '24+ सत्यापित समीक्षाएँ',
         timeframe: 'शून्य दस्तावेज़ विवाद',
       },
       ar: {
         metric: '4.9 / 5.0',
         headline: 'تقييم رضا العملاء عبر 4 قطاعات تشغيلية',
-        location: '+20 مراجعة موثقة',
+        location: '+24 مراجعة موثقة',
         timeframe: 'صفر نزاعات ملكية',
       },
     },

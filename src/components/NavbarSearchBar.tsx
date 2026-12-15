@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useCurrency } from '../currency/CurrencyContext';
+import { highlightSearchTerms } from './CatalogSearchBar';
 import {
   CATALOG_ITEMS,
   CatalogItem,
@@ -1055,7 +1056,7 @@ export function NavbarSearchBar({
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-2">
                                 <span className="font-display text-sm font-bold text-[#121417] dark:text-[#F7F7F4] truncate">
-                                  {entry.title}
+                                  {highlightSearchTerms(entry.title, query)}
                                 </span>
                                 <span className="px-1.5 py-0.5 text-[10px] font-mono uppercase tracking-wider rounded bg-[#EBEAE4] dark:bg-[#252A32] text-[#9A5B13] dark:text-[#D69E56] shrink-0">
                                   {getBadgeLabel(entry.category)}
@@ -1070,10 +1071,10 @@ export function NavbarSearchBar({
                                 )}
                               </div>
                               <div className="text-xs text-[#4B515C] dark:text-[#C7CCD4] mt-0.5 line-clamp-1">
-                                {entry.subtitle}
+                                {highlightSearchTerms(entry.subtitle, query)}
                               </div>
                               <div className="text-[11px] font-mono text-[#6B7280] dark:text-[#8E95A2] mt-0.5 line-clamp-1">
-                                {entry.meta}
+                                {highlightSearchTerms(entry.meta, query)}
                               </div>
                             </div>
                           </button>

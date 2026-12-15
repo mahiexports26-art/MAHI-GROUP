@@ -76,6 +76,7 @@ import {
   DivisionId,
   DUBAI_OFFICE_CONTACT,
   OFFICE_LOCATION,
+  SERVICE_REVIEWS,
   TrustIndicator,
 } from './data/enterpriseData';
 import { Language, LanguageProvider, useLanguage } from './i18n/LanguageContext';
@@ -503,8 +504,13 @@ function AppContent() {
 
     const brochureParam = params.get('brochure');
     if (brochureParam === 'download') {
+      const clientParam = params.get('client') || params.get('watermark') || '';
       setComplianceHubTab('brochure');
-      void downloadPremiumBrochurePdf();
+      void downloadPremiumBrochurePdf(
+        clientParam.trim()
+          ? { includeWatermark: true, clientWatermark: clientParam.trim() }
+          : undefined
+      );
       const timer = window.setTimeout(() => {
         document.getElementById('brochure')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 180);
@@ -679,6 +685,7 @@ function AppContent() {
               <HeroSection
                 onPrimaryAction={() => scrollToSection('contact')}
                 onExploreDivisions={() => scrollToSection('divisions')}
+                onSelectDivision={handleSearchDivision}
                 onOpenServicesPdf={() => openServicesPdfModal()}
                 onOpenClientPortal={() => setClientPortalOpen(true)}
               />
@@ -854,7 +861,7 @@ function AppContent() {
                       label: hubCopy.tabReviews,
                       anchorIds: ['reviews'],
                       Icon: Star,
-                      badgeText: '(20)',
+                      badgeText: `(${SERVICE_REVIEWS.length})`,
                     },
                   ]}
                 >

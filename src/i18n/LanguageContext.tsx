@@ -1657,7 +1657,7 @@ const TRANSLATIONS: Record<Language, TranslationBundle> = {
       headline: 'Proven Outcomes Across Global Trade, Manpower, Fleet & Property',
       subtext:
         'Enterprise partners share how each Mahi Group division turned operational bottlenecks into measurable commercial reliability across India, Dubai, and international corridors.',
-      aggregateLabel: '5.0 Average Partner Rating · 6 Featured Case Outcomes',
+      aggregateLabel: '5.0 Average Partner Rating · 8 Featured Case Outcomes',
       allDivisionsLabel: 'All Divisions',
       filterAria: 'Filter client success stories by division',
       verifiedOutcomeLabel: 'Verified Client Outcome',
@@ -1673,6 +1673,38 @@ const TRANSLATIONS: Record<Language, TranslationBundle> = {
       pausedLabel: 'Paused',
       storySelectAriaPrefix: 'Select client story',
       stories: [
+        {
+          id: 'story-exports-london',
+          division: 'exports',
+          divisionLabel: 'Exports & Imports',
+          rating: 5,
+          headline: 'Seamless Weekly Air Cargo of Fresh Indian Produce to London Heathrow & Spitalfields',
+          quote:
+            'Mohammed Imran’s exports team transformed our London tropical produce line. Pre-cooled baby okra, G4 chilies, curry leaves, and Alphonso mangoes depart Bengaluru on wide-body flights with complete APEDA phytosanitary dossiers and UK IPAFFS pre-clearance, reaching New Spitalfields wholesalers at 5°C with zero arrival claims.',
+          impactMetric: '99.6% Fresh Arrival · Weekly Heathrow ULD Programs',
+          timeframe: '14-Hour Air Transit · Multi-Year UK Supply',
+          clientName: 'Oliver Bennett',
+          clientRole: 'Head of Exotic & Tropical Procurement',
+          organization: 'Thames Fresh Produce Importers Ltd.',
+          location: 'London, UK',
+          verifiedDate: 'November 2026',
+        },
+        {
+          id: 'story-exports-dubai',
+          division: 'exports',
+          divisionLabel: 'Exports & Imports',
+          rating: 5,
+          headline: 'Direct BLR–DXB Cold-Chain & Jebel Ali Reefer Consolidation for Al Aweer Market',
+          quote:
+            'Having Mohammed Imran oversee origin packing in Karnataka alongside Najmat Group LLC in Deira removes every blind spot in our Dubai supply chain. Daily air pallets and 40ft reefers clear Dubai Municipality without holds, giving our Al Aweer wholesale stalls consistent grade calibration all year.',
+          impactMetric: '0 Customs Holds · 4°C–6°C Verified Telemetry',
+          timeframe: 'Year-Round BLR–DXB Corridor',
+          clientName: 'Khalid Al Suwaidi',
+          clientRole: 'Procurement Director',
+          organization: 'Emirates Al Aweer Fresh Trading LLC',
+          location: 'Dubai, UAE',
+          verifiedDate: 'November 2026',
+        },
         {
           id: 'story-exports-1',
           division: 'exports',
@@ -1773,7 +1805,7 @@ const TRANSLATIONS: Record<Language, TranslationBundle> = {
     },
     reviews: {
       kicker: 'www.mahi-group.com · Verified Client Feedback',
-      headline: '20 Five-Star Client Reviews Across All Services',
+      headline: '24 Five-Star Client Reviews Across All Services',
       subtext:
         'Verified 5.0-rated feedback from global vegetable & fruit importers, corporate vehicle buyers, industrial plant heads, and commercial real estate occupiers.',
       verifiedBadge: 'Verified 5-Star Reviews',
@@ -3014,7 +3046,7 @@ const TRANSLATIONS: Record<Language, TranslationBundle> = {
       headline: 'वैश्विक व्यापार, मैनपावर, फ्लीट और प्रॉपर्टी में प्रमाणित परिणाम',
       subtext:
         'हमारे एंटरप्राइज़ साझेदार साझा करते हैं कि कैसे माही ग्रुप के प्रत्येक विभाग ने भारत, दुबई और अंतरराष्ट्रीय कॉरिडोर में परिचालन चुनौतियों को मापनीय व्यावसायिक सफलता में बदला।',
-      aggregateLabel: '5.0 औसत पार्टनर रेटिंग · 6 प्रमुख केस परिणाम',
+      aggregateLabel: '5.0 औसत पार्टनर रेटिंग · 8 प्रमुख केस परिणाम',
       allDivisionsLabel: 'सभी विभाग',
       filterAria: 'विभाग के अनुसार ग्राहक सफलता गाथाएं फ़िल्टर करें',
       verifiedOutcomeLabel: 'सत्यापित ग्राहक परिणाम',
@@ -3030,6 +3062,38 @@ const TRANSLATIONS: Record<Language, TranslationBundle> = {
       pausedLabel: 'रोका गया',
       storySelectAriaPrefix: 'ग्राहक गाथा चुनें',
       stories: [
+        {
+          id: 'story-exports-london',
+          division: 'exports',
+          divisionLabel: 'निर्यात एवं आयात',
+          rating: 5,
+          headline: 'लंदन हीथ्रो और स्पिटलफील्ड्स के लिए ताज़ा भारतीय उपज का साप्ताहिक एयर कार्गो',
+          quote:
+            'मोहम्मद इमरान की एक्सपोर्ट्स टीम ने हमारी लंदन ट्रॉपिकल प्रोड्यूस सप्लाई को पूरी तरह भरोसेमंद बना दिया। प्री-कूल्ड भिंडी, G4 हरी मिर्च, करी पत्ता और अल्फांसो आम APEDA फाइटोसैनिटरी दस्तावेज़ और UK IPAFFS प्री-क्लियरेंस के साथ 5°C पर न्यू स्पिटलफील्ड्स पहुँचते हैं।',
+          impactMetric: '99.6% फ्रेश अराइवल · साप्ताहिक हीथ्रो ULD प्रोग्राम',
+          timeframe: '14-घंटे एयर ट्रांज़िट · बहु-वर्षीय UK सप्लाई',
+          clientName: 'ओलिवर बेनेट',
+          clientRole: 'प्रमुख, एग्ज़ॉटिक व ट्रॉपिकल प्रोक्योरमेंट',
+          organization: 'थेम्स फ्रेश प्रोड्यूस इम्पोर्टर्स लि.',
+          location: 'लंदन, यूके',
+          verifiedDate: 'नवंबर 2026',
+        },
+        {
+          id: 'story-exports-dubai',
+          division: 'exports',
+          divisionLabel: 'निर्यात एवं आयात',
+          rating: 5,
+          headline: 'अल अवीर मार्केट के लिए सीधा BLR–DXB कोल्ड-चेन व जेबेल अली रीफर कंसोलिडेशन',
+          quote:
+            'कर्नाटक में पैकिंग से लेकर दुबई के देरा स्थित नजमत ग्रुप LLC के समन्वय तक मोहम्मद इमरान की सीधी निगरानी ने हमारी सप्लाई चेन की हर अड़चन हटा दी। दैनिक एयर पैलेट्स और 40ft रीफर बिना किसी देरी के दुबई म्युनिसिपैलिटी क्लियर करते हैं।',
+          impactMetric: '0 कस्टम होल्ड · 4°C–6°C सत्यापित टेलीमेट्री',
+          timeframe: 'साल-भर चलने वाला BLR–DXB कॉरिडोर',
+          clientName: 'खालिद अल सुवैदी',
+          clientRole: 'प्रोक्योरमेंट निदेशक',
+          organization: 'अमीरात अल अवीर फ्रेश ट्रेडिंग LLC',
+          location: 'दुबई, यूएई',
+          verifiedDate: 'नवंबर 2026',
+        },
         {
           id: 'story-exports-1',
           division: 'exports',
@@ -3130,7 +3194,7 @@ const TRANSLATIONS: Record<Language, TranslationBundle> = {
     },
     reviews: {
       kicker: 'www.mahi-group.com · सत्यापित ग्राहक समीक्षाएं',
-      headline: 'सभी सेवाओं में 20 फाइव-स्टार ग्राहक समीक्षाएं',
+      headline: 'सभी सेवाओं में 24 फाइव-स्टार ग्राहक समीक्षाएं',
       subtext:
         'वैश्विक सब्जी व फल आयातकों, कॉर्पोरेट वाहन खरीदारों, औद्योगिक प्लांट प्रमुखों और वाणिज्यिक रियल एस्टेट ग्राहकों की सत्यापित 5.0-रेटेड प्रतिक्रिया।',
       verifiedBadge: 'सत्यापित 5-स्टार समीक्षाएं',
@@ -4372,7 +4436,7 @@ const TRANSLATIONS: Record<Language, TranslationBundle> = {
       headline: 'نتائج موثقة في التجارة العالمية والقوى العاملة والأسطول والعقارات',
       subtext:
         'يشارك شركاؤنا من المؤسسات كيف حوّلت أقسام مجموعة ماهي التحديات التشغيلية إلى موثوقية تجارية قابلة للقياس عبر الهند ودبي والممرات الدولية.',
-      aggregateLabel: 'متوسط تقييم الشركاء 5.0 · 6 دراسات حالة مميزة',
+      aggregateLabel: 'متوسط تقييم الشركاء 5.0 · 8 دراسات حالة مميزة',
       allDivisionsLabel: 'جميع الأقسام',
       filterAria: 'تصفية قصص نجاح العملاء حسب القسم',
       verifiedOutcomeLabel: 'نتيجة عميل موثقة',
@@ -4388,6 +4452,38 @@ const TRANSLATIONS: Record<Language, TranslationBundle> = {
       pausedLabel: 'متوقف مؤقتاً',
       storySelectAriaPrefix: 'اختيار قصة العميل',
       stories: [
+        {
+          id: 'story-exports-london',
+          division: 'exports',
+          divisionLabel: 'الصادرات والواردات',
+          rating: 5,
+          headline: 'شحن جوي أسبوعي سلس للمنتجات الهندية الطازجة إلى مطار هيثرو وسبيتالفيلدز في لندن',
+          quote:
+            'أحدث فريق الصادرات بقيادة محمد عمران نقلة نوعية في خط توريد المنتجات الاستوائية إلى لندن. تصل شحنات البامية والفلفل الأخضر G4 وأوراق الكاري ومانجو ألفونسو من بنغالور بوثائق APEDA الكاملة والتخليص المسبق UK IPAFFS بدرجة تبريد مستقرة 5°C دون أي تلف.',
+          impactMetric: '99.6% وصول طازج · برامج ULD أسبوعية إلى هيثرو',
+          timeframe: '14 ساعة شحن جوي · توريد سنوي مستمر لبريطانيا',
+          clientName: 'أوليفر بينيت',
+          clientRole: 'رئيس مشتريات المنتجات الاستوائية',
+          organization: 'ثيمز فريش بروديوس إمبورترز المحدودة',
+          location: 'لندن، المملكة المتحدة',
+          verifiedDate: 'نوفمبر 2026',
+        },
+        {
+          id: 'story-exports-dubai',
+          division: 'exports',
+          divisionLabel: 'الصادرات والواردات',
+          rating: 5,
+          headline: 'تجميع سلسلة التبريد المباشر BLR–DXB وحاويات جبل علي المبردة لسوق العوير',
+          quote:
+            'إشراف محمد عمران المباشر على التعبئة في كارناتاكا بالتنسيق مع نجمة جروب ذ.م.م في ديرة أزال كافة العقبات في سلسلة التوريد بدبي. تعبر الشحنات الجوية اليومية والحاويات المبردة 40 قدماً بلدية دبي بسلاسة تامة وبأعلى معايير الفرز.',
+          impactMetric: '0 تأخير جمركي · قياس تبريد موثق 4°C–6°C',
+          timeframe: 'ممر BLR–DXB على مدار العام',
+          clientName: 'خالد السويدي',
+          clientRole: 'مدير المشتريات',
+          organization: 'الإمارات العوير فريش تريدينغ ذ.م.م',
+          location: 'دبي، الإمارات العربية المتحدة',
+          verifiedDate: 'نوفمبر 2026',
+        },
         {
           id: 'story-exports-1',
           division: 'exports',
@@ -4488,7 +4584,7 @@ const TRANSLATIONS: Record<Language, TranslationBundle> = {
     },
     reviews: {
       kicker: 'www.mahi-group.com · آراء عملاء موثقة',
-      headline: '20 تقييم خمس نجوم من العملاء عبر جميع الخدمات',
+      headline: '24 تقييم خمس نجوم من العملاء عبر جميع الخدمات',
       subtext:
         'تقييمات 5.0 موثقة من مستوردي الخضروات والفواكه العالميين ومشتري السيارات التنفيذية ومديري المصانع والشركات العقارية.',
       verifiedBadge: 'تقييمات 5 نجوم موثقة',

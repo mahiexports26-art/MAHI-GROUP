@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import QRCode from 'qrcode';
 import {
   ArrowUpRight,
@@ -13,7 +13,10 @@ import {
   Phone,
   PhoneCall,
   QrCode,
+  RotateCcw,
   Smartphone,
+  Stamp,
+  X,
 } from 'lucide-react';
 import {
   DEPARTMENT_LEADERS,
@@ -27,11 +30,25 @@ import {
   WEBSITE_URL,
 } from '../data/enterpriseData';
 import { useLanguage } from '../i18n/LanguageContext';
-import { downloadPremiumBrochurePdf } from '../utils/brochurePdf';
+import {
+  BROCHURE_WATERMARK_EVENT,
+  BROCHURE_WATERMARK_PRESETS_EVENT,
+  type BrochureWatermarkPreset,
+  DEFAULT_WATERMARK_PRESETS_COUNT,
+  downloadPremiumBrochurePdf,
+  loadBrochureWatermarkConfig,
+  loadBrochureWatermarkPresets,
+  normalizeClientWatermarkName,
+  restoreFactoryDefaultBrochureWatermarkPresets,
+  saveBrochureWatermarkConfig,
+  type SavedBrochureWatermarkConfig,
+} from '../utils/brochurePdf';
+import { getBrochureWatermarkCopy } from './brochureWatermarkCopy';
 import type { InquiryDivision } from './ConsultationDesk';
 import { PlayStoreAppBadge } from './PlayStoreAppBadge';
 import { IosAppStoreBadge } from './IosAppStoreBadge';
 import { ReadingTimeBadge } from './ReadingTimeBadge';
+import { ResetWatermarkPresetsModal } from './ResetWatermarkPresetsModal';
 
 type SelectableQrDesk = Exclude<InquiryDivision, 'careers'>;
 type BrochureQrMode = 'view' | 'pdf';
@@ -147,15 +164,62 @@ export function QuickScanQrSection({
   const [copiedContact, setCopiedContact] = useState(false);
   const [savedVcfDesk, setSavedVcfDesk] = useState<SelectableQrDesk | null>(null);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [watermarkConfig, setWatermarkConfig] = useState<SavedBrochureWatermarkConfig>(() =>
+    loadBrochureWatermarkConfig()
+  );
+  const [presets, setPresets] = useState<BrochureWatermarkPreset[]>(() =>
+    loadBrochureWatermarkPresets()
+  );
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+  const [presetsResetRecently, setPresetsResetRecently] = useState(false);
+  const watermarkCopy = getBrochureWatermarkCopy(language);
+  const normalizedWatermarkName = normalizeClientWatermarkName(watermarkConfig.clientName);
+  const isWatermarkActive = watermarkConfig.enabled && normalizedWatermarkName.length > 0;
+
+  useEffect(() => {
+    const handleSync = (event: Event) => {
+      const detail = (event as CustomEvent<SavedBrochureWatermarkConfig>).detail;
+      if (detail) {
+        setWatermarkConfig(detail);
+      } else {
+        setWatermarkConfig(loadBrochureWatermarkConfig());
+      }
+    };
+    const handlePresetsSync = (event: Event) => {
+      const detail = (event as CustomEvent<BrochureWatermarkPreset[]>).detail;
+      if (Array.isArray(detail)) {
+        setPresets(detail);
+      } else {
+        setPresets(loadBrochureWatermarkPresets());
+      }
+    };
+    window.addEventListener(BROCHURE_WATERMARK_EVENT, handleSync);
+    window.addEventListener(BROCHURE_WATERMARK_PRESETS_EVENT, handlePresetsSync);
+    return () => {
+      window.removeEventListener(BROCHURE_WATERMARK_EVENT, handleSync);
+      window.removeEventListener(BROCHURE_WATERMARK_PRESETS_EVENT, handlePresetsSync);
+    };
+  }, []);
+
+  const updateWatermarkConfig = (patch: Partial<SavedBrochureWatermarkConfig>) => {
+    setWatermarkConfig((prev) => {
+      const next: SavedBrochureWatermarkConfig = { ...prev, ...patch };
+      saveBrochureWatermarkConfig(next);
+      return next;
+    });
+  };
 
   const baseOrigin = useMemo(() => resolveOriginUrl(), []);
 
   const brochureUrl = useMemo(() => {
     if (brochureMode === 'pdf') {
-      return `${baseOrigin}/?brochure=download#brochure`;
+      const clientQuery = isWatermarkActive
+        ? `&client=${encodeURIComponent(normalizedWatermarkName)}`
+        : '';
+      return `${baseOrigin}/?brochure=download${clientQuery}#brochure`;
     }
     return `${baseOrigin}/#brochure`;
-  }, [baseOrigin, brochureMode]);
+  }, [baseOrigin, brochureMode, isWatermarkActive, normalizedWatermarkName]);
 
   const contactPageUrl = useMemo(() => {
     return `${baseOrigin}/?division=${encodeURIComponent(selectedDesk)}#contact`;
@@ -264,7 +328,11 @@ export function QuickScanQrSection({
     if (downloadingPdf) return;
     setDownloadingPdf(true);
     try {
-      await downloadPremiumBrochurePdf();
+      await downloadPremiumBrochurePdf({
+        includeWatermark: isWatermarkActive,
+        clientWatermark: isWatermarkActive ? normalizedWatermarkName : '',
+        watermarkStyle: watermarkConfig.style,
+      });
     } finally {
       setDownloadingPdf(false);
     }
@@ -423,6 +491,120 @@ export function QuickScanQrSection({
                     Mahi Group · ISO 9001:2015 · India & Dubai (UAE) Dossier
                   </p>
                 </div>
+              </div>
+              {/* Compact Optional Client Name Watermark Toggle & Input */}
+              <div className="p-3 rounded-lg bg-[#FAF9F5] dark:bg-[#111418] border border-[#E3E2DC] dark:border-[#2A2E35] space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={watermarkConfig.enabled}
+                      onChange={(e) => updateWatermarkConfig({ enabled: e.target.checked })}
+                      className="w-3.5 h-3.5 accent-[#9A5B13] rounded border-[#D9D8D0] cursor-pointer"
+                    />
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#121417] dark:text-[#F7F7F4]">
+                      <Stamp className="w-3.5 h-3.5 text-[#9A5B13] dark:text-[#F2B766] shrink-0" aria-hidden="true" />
+                      <span>{watermarkCopy.toggleLabel}</span>
+                    </span>
+                  </label>
+                  {isWatermarkActive && (
+                    <span className="text-[11px] font-semibold text-[#126032] dark:text-[#5BD68D]">
+                      {watermarkCopy.activeBadge}
+                    </span>
+                  )}
+                </div>
+
+                {watermarkConfig.enabled && (
+                  <div className="space-y-2">
+                    {presets.length > 0 && (
+                      <div className="flex items-center gap-1.5">
+                        <label htmlFor="qr-brochure-watermark-preset" className="sr-only">
+                          {watermarkCopy.presetsDropdownTitle}
+                        </label>
+                        <select
+                          id="qr-brochure-watermark-preset"
+                          value={
+                            presets.find(
+                              (p) =>
+                                p.clientName.toLowerCase() ===
+                                  normalizedWatermarkName.toLowerCase() &&
+                                p.style === watermarkConfig.style
+                            )?.id ?? ''
+                          }
+                          onChange={(e) => {
+                            const picked = presets.find((p) => p.id === e.target.value);
+                            if (picked) {
+                              updateWatermarkConfig({
+                                enabled: true,
+                                clientName: picked.clientName,
+                                style: picked.style,
+                              });
+                            }
+                          }}
+                          className="min-w-0 flex-1 px-2.5 py-1.5 min-h-[34px] text-xs rounded-md border border-[#D9D8D0] dark:border-[#343942] bg-white dark:bg-[#181C22] text-[#121417] dark:text-[#F7F7F4] focus:outline-none focus:ring-2 focus:ring-[#9A5B13]"
+                        >
+                          <option value="">{watermarkCopy.presetSelectPlaceholder}</option>
+                          {presets.map((preset) => (
+                            <option key={preset.id} value={preset.id}>
+                              {preset.clientName} (
+                              {preset.style === 'tiled'
+                                ? watermarkCopy.styleTiled
+                                : watermarkCopy.styleDiagonal}
+                              )
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() => setResetConfirmOpen(true)}
+                          aria-label={watermarkCopy.quickResetAria}
+                          title={watermarkCopy.quickResetBtn}
+                          className={`inline-flex items-center justify-center gap-1 px-2.5 py-1.5 min-h-[34px] rounded-md border text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] ${
+                            presetsResetRecently
+                              ? 'bg-[#EDF7F1] dark:bg-[#143020] border-[#126032]/30 text-[#126032] dark:text-[#5BD68D]'
+                              : 'bg-white dark:bg-[#181C22] border-[#D9D8D0] dark:border-[#343942] hover:border-[#9A5B13] dark:hover:border-[#D69E56] text-[#525866] dark:text-[#CBD1DB] hover:text-[#121417] dark:hover:text-white'
+                          }`}
+                        >
+                          {presetsResetRecently ? (
+                            <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          ) : (
+                            <RotateCcw className="w-3.5 h-3.5 text-[#9A5B13] dark:text-[#F2B766] shrink-0" aria-hidden="true" />
+                          )}
+                          <span className="hidden sm:inline">
+                            {presetsResetRecently
+                              ? watermarkCopy.quickResetFeedback
+                              : watermarkCopy.quickResetBtn}
+                          </span>
+                        </button>
+                      </div>
+                    )}
+
+                    <div className="relative">
+                      <label htmlFor="qr-brochure-client-watermark" className="sr-only">
+                        {watermarkCopy.clientInputLabel}
+                      </label>
+                      <input
+                        id="qr-brochure-client-watermark"
+                        type="text"
+                        maxLength={48}
+                        value={watermarkConfig.clientName}
+                        onChange={(e) => updateWatermarkConfig({ clientName: e.target.value })}
+                        placeholder={watermarkCopy.clientPlaceholder}
+                        className="w-full px-3 py-1.5 min-h-[34px] pr-7 text-xs rounded-md border border-[#D9D8D0] dark:border-[#343942] bg-white dark:bg-[#181C22] text-[#121417] dark:text-[#F7F7F4] placeholder:text-[#7A818F] focus:outline-none focus:ring-2 focus:ring-[#9A5B13]"
+                      />
+                      {watermarkConfig.clientName && (
+                        <button
+                          type="button"
+                          onClick={() => updateWatermarkConfig({ clientName: '' })}
+                          aria-label={watermarkCopy.clearBtn}
+                          className="absolute inset-y-0 end-1.5 my-auto w-5 h-5 inline-flex items-center justify-center rounded text-[#525866] dark:text-[#B4BCC8] hover:text-[#121417] dark:hover:text-white cursor-pointer"
+                        >
+                          <X className="w-3 h-3" aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -690,6 +872,20 @@ export function QuickScanQrSection({
         <PlayStoreAppBadge variant="showcase" className="mt-6" />
         <IosAppStoreBadge variant="showcase" className="mt-4" />
       </div>
+
+      <ResetWatermarkPresetsModal
+        isOpen={resetConfirmOpen}
+        presets={presets}
+        defaultPresetsCount={DEFAULT_WATERMARK_PRESETS_COUNT}
+        copy={watermarkCopy}
+        onCancel={() => setResetConfirmOpen(false)}
+        onConfirm={() => {
+          setPresets(restoreFactoryDefaultBrochureWatermarkPresets());
+          setResetConfirmOpen(false);
+          setPresetsResetRecently(true);
+          window.setTimeout(() => setPresetsResetRecently(false), 2600);
+        }}
+      />
     </section>
   );
 }

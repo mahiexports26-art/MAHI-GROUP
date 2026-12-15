@@ -525,6 +525,27 @@ export function PortfolioCatalog({
     const wishlisted = isWishlisted(item.id);
     const soldOut = isVehicleSoldOut(item);
     const hasAlert = Boolean(savedAlerts[item.id]);
+    const trimmedQuery = searchQuery.trim();
+    const matchedQueryTokens = trimmedQuery
+      ? trimmedQuery
+          .toLowerCase()
+          .split(/\s+/)
+          .filter((token) => token.length >= 2)
+      : [];
+    const matchedDetailSnippet =
+      searchScope === 'all' && matchedQueryTokens.length > 0
+        ? item.highlights.find((entry) => {
+            const lowerEntry = entry.toLowerCase();
+            return matchedQueryTokens.some((tok) => lowerEntry.includes(tok));
+          }) ??
+          (() => {
+            const matchedSpec = item.specs.find((spec) => {
+              const combined = `${spec.label} ${spec.value}`.toLowerCase();
+              return matchedQueryTokens.some((tok) => combined.includes(tok));
+            });
+            return matchedSpec ? `${matchedSpec.label}: ${matchedSpec.value}` : null;
+          })()
+        : null;
 
     return (
       <article
@@ -667,7 +688,9 @@ export function PortfolioCatalog({
             </button>
             <span aria-hidden="true">·</span>
             <span className={soldOut ? 'text-[#9A2C2C] dark:text-[#F08A8A] font-semibold' : ''}>
-              {item.availability}
+              {searchScope === 'all'
+                ? highlightSearchTerms(item.availability, searchQuery)
+                : item.availability}
             </span>
           </div>
 
@@ -676,11 +699,16 @@ export function PortfolioCatalog({
               ? highlightSearchTerms(item.title, searchQuery)
               : item.title}
           </h3>
-          <p className="text-sm text-[#4B515C] dark:text-[#DCE0E8] mb-4">
+          <p className="text-sm text-[#4B515C] dark:text-[#DCE0E8] mb-3">
             {searchScope === 'all' || searchScope === 'title'
               ? highlightSearchTerms(item.subtitle, searchQuery)
               : item.subtitle}
           </p>
+          {matchedDetailSnippet && (
+            <p className="mb-3 px-2.5 py-1.5 rounded bg-[#FAF7F0] dark:bg-[#1E2228] border border-[#E3E2DC] dark:border-[#2E3440] text-[11px] text-[#4B515C] dark:text-[#DCE0E8] leading-snug">
+              {highlightSearchTerms(matchedDetailSnippet, searchQuery)}
+            </p>
+          )}
 
           <dl className="space-y-2 pt-4 border-t border-[#EBEAE4] dark:border-[#2A2E35] text-xs">
             <div className="flex items-baseline justify-between gap-4">
@@ -694,7 +722,9 @@ export function PortfolioCatalog({
             <div className="flex items-baseline justify-between gap-4">
               <dt className="text-[#525866] dark:text-[#B4BCC8]">{t.catalog.commercialBasis}</dt>
               <dd className="font-medium text-[#121417] dark:text-[#F7F7F4] text-end tabular-nums">
-                {item.priceOrRate}
+                {searchScope === 'all'
+                  ? highlightSearchTerms(item.priceOrRate, searchQuery)
+                  : item.priceOrRate}
               </dd>
             </div>
             {item.estimateRangeInr && (
@@ -1860,10 +1890,18 @@ export function PortfolioCatalog({
                   id="modal-item-title"
                   className="font-display text-2xl font-bold text-[#121417] dark:text-[#F7F7F4] mb-1"
                 >
-                  {selectedItem.title}
+                  {searchQuery.trim()
+                    ? highlightSearchTerms(selectedItem.title, searchQuery)
+                    : selectedItem.title}
                 </h3>
                 <p className="text-sm text-[#525866] dark:text-[#CBD1DB]">
-                  {selectedItem.subtitle} · {selectedItem.availability}
+                  {searchQuery.trim()
+                    ? highlightSearchTerms(selectedItem.subtitle, searchQuery)
+                    : selectedItem.subtitle}{' '}
+                  ·{' '}
+                  {searchQuery.trim() && searchScope === 'all'
+                    ? highlightSearchTerms(selectedItem.availability, searchQuery)
+                    : selectedItem.availability}
                 </p>
               </div>
 
@@ -1877,9 +1915,15 @@ export function PortfolioCatalog({
                       key={spec.label}
                       className="bg-[#F7F7F4] dark:bg-[#1E2228] p-3.5 rounded-md border border-[#E3E2DC] dark:border-[#2E3440]"
                     >
-                      <dt className="text-xs text-[#525866] dark:text-[#B4BCC8] mb-1">{spec.label}</dt>
+                      <dt className="text-xs text-[#525866] dark:text-[#B4BCC8] mb-1">
+                        {searchQuery.trim() && searchScope === 'all'
+                          ? highlightSearchTerms(spec.label, searchQuery)
+                          : spec.label}
+                      </dt>
                       <dd className="text-sm font-medium text-[#121417] dark:text-[#F7F7F4] tabular-nums">
-                        {spec.value}
+                        {searchQuery.trim() && searchScope === 'all'
+                          ? highlightSearchTerms(spec.value, searchQuery)
+                          : spec.value}
                       </dd>
                     </div>
                   ))}
@@ -1894,7 +1938,11 @@ export function PortfolioCatalog({
                   {selectedItem.highlights.map((highlight) => (
                     <li key={highlight} className="flex items-start gap-2.5 text-sm text-[#4B515C] dark:text-[#DCE0E8]">
                       <Check className="w-4 h-4 text-[#9A5B13] dark:text-[#F2B766] shrink-0 mt-0.5" />
-                      <span>{highlight}</span>
+                      <span>
+                        {searchQuery.trim() && searchScope === 'all'
+                          ? highlightSearchTerms(highlight, searchQuery)
+                          : highlight}
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -1904,7 +1952,11 @@ export function PortfolioCatalog({
                 <div className="space-y-1.5">
                   <div className="text-xs text-[#525866] dark:text-[#B4BCC8]">
                     {t.catalog.commercialBasis}:{' '}
-                    <span className="font-semibold text-[#121417] dark:text-[#F7F7F4]">{selectedItem.priceOrRate}</span>
+                    <span className="font-semibold text-[#121417] dark:text-[#F7F7F4]">
+                      {searchQuery.trim() && searchScope === 'all'
+                        ? highlightSearchTerms(selectedItem.priceOrRate, searchQuery)
+                        : selectedItem.priceOrRate}
+                    </span>
                   </div>
                   {(selectedItem.estimateRangeInr || selectedItem.rentalEstimateInr) && (
                     <div className="space-y-1.5">

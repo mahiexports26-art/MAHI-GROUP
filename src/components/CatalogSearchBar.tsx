@@ -114,7 +114,7 @@ export function highlightSearchTerms(text: string, query: string): ReactNode {
     lowerSet.has(part.toLowerCase()) ? (
       <mark
         key={`${idx}-${part}`}
-        className="bg-[#F2C98A]/45 dark:bg-[#D69E56]/30 text-inherit rounded-[2px] px-0.5 font-semibold"
+        className="bg-[#FDE68A]/80 dark:bg-[#D69E56]/35 text-[#121417] dark:text-[#FFFBEB] ring-1 ring-[#D97706]/30 dark:ring-[#F2B766]/40 rounded-[3px] px-0.5 font-semibold"
       >
         {part}
       </mark>
