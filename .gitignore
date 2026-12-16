@@ -6,3 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# vite-plugin-pwa dev output
+dev-dist/
