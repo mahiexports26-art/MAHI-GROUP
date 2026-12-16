@@ -807,7 +807,6 @@ export function createClientPortalRouter(
   const vehicleShipments: VehicleShipment[] = buildInitialVehicleShipments();
   const escrowDocuments: EscrowDocument[] = buildInitialEscrowDocuments();
   let syncSequence = 100;
-  let setupClaimed = false;
 
   function getEnvAdminConfig(): {
     configured: boolean;
@@ -824,10 +823,9 @@ export function createClientPortalRouter(
     };
   }
 
-  function needsInitialSetup(): boolean {
-    const envAdmin = getEnvAdminConfig();
-    if (envAdmin.configured) return false;
-    return !setupClaimed && accountsByEmail.size === 0;
+  // Admin access requires PORTAL_ADMIN_PASSCODE; there is no public first-run claim.
+  function isPortalAuthConfigured(): boolean {
+    return getEnvAdminConfig().configured || accountsByEmail.size > 0;
   }
 
   function pruneExpiredSessions(): void {
@@ -1010,88 +1008,19 @@ export function createClientPortalRouter(
   // Public capability status (never leaks credentials, emails list, or secrets)
   router.get('/status', (_req: Request, res: Response) => {
     const envAdmin = getEnvAdminConfig();
-    const pendingSetup = needsInitialSetup();
     res.status(200).json({
-      authConfigured: !pendingSetup,
-      needsInitialSetup: pendingSetup,
+      authConfigured: isPortalAuthConfigured(),
+      needsInitialSetup: false,
       envPasscodeOverride: envAdmin.configured,
       sessionTtlMinutes: SESSION_TTL_MINUTES,
       suggestedAdminEmail: '',
     });
   });
 
-  // One-time atomic first-run admin bootstrap (locks itself permanently once claimed or env configured)
-  router.post('/setup', checkSameOrigin, async (req: Request, res: Response) => {
-    const ipLimit = checkRateBucket(`setup:${getClientIp(req)}`);
-    if (!ipLimit.allowed) {
-      res.setHeader('Retry-After', String(ipLimit.retryAfterSec));
-      res.status(429).json({ error: 'Too many setup attempts. Please wait a few minutes.' });
-      return;
-    }
-
-    const envAdmin = getEnvAdminConfig();
-    if (envAdmin.configured || setupClaimed || accountsByEmail.size > 0) {
-      res.status(409).json({
-        error: 'Portal administrator account is already configured. Please sign in instead.',
-      });
-      return;
-    }
-
-    const body =
-      req.body && typeof req.body === 'object' && !Array.isArray(req.body)
-        ? (req.body as Record<string, unknown>)
-        : null;
-    if (!body) {
-      res.status(400).json({ error: 'Invalid setup request.' });
-      return;
-    }
-
-    const fullName = sanitizeLine(body.fullName, 100);
-    const organization = sanitizeLine(body.organization, 120) || 'Mahi Group · Najmat Group LLC';
-    const email = sanitizeLine(body.email, 160).toLowerCase();
-    const passcode = typeof body.passcode === 'string' ? body.passcode : '';
-
-    if (fullName.length < 2) {
-      res.status(400).json({ error: 'Please enter the administrator full name (at least 2 characters).' });
-      return;
-    }
-    if (!EMAIL_PATTERN.test(email)) {
-      res.status(400).json({ error: 'Please enter a valid corporate email address.' });
-      return;
-    }
-    if (passcode.length < 8 || passcode.length > 128) {
-      res.status(400).json({ error: 'Passcode must be between 8 and 128 characters long.' });
-      return;
-    }
-
-    // Lock synchronously before awaiting scrypt to prevent concurrent double-claim races
-    setupClaimed = true;
-    try {
-      const { saltHex, hashHex } = await hashPasswordScrypt(passcode);
-      const nowIso = new Date().toISOString();
-      const account: StoredPortalAccount = {
-        id: `usr_${crypto.randomBytes(8).toString('hex')}`,
-        email,
-        fullName,
-        organization,
-        clientOrgId: '*',
-        role: 'admin',
-        allowedScopes: [...ALLOWED_SCOPES],
-        partnerCode: 'MG-ADMIN-001',
-        passwordSalt: saltHex,
-        passwordHashHex: hashHex,
-        verifiedSinceIso: nowIso,
-        lastLoginIso: nowIso,
-      };
-      accountsByEmail.set(email, account);
-
-      const sessionPayload = createSessionForAccount(account);
-      console.info(`[portal/setup] Initial admin account initialized (code=${account.partnerCode})`);
-      res.status(201).json(sessionPayload);
-    } catch {
-      setupClaimed = false;
-      res.status(500).json({ error: 'Could not initialize portal account. Please retry.' });
-    }
+  router.post('/setup', (_req: Request, res: Response) => {
+    res.status(403).json({
+      error: 'Public admin setup is disabled. Configure PORTAL_ADMIN_PASSCODE on the server.',
+    });
   });
 
   // Server-verified partner & admin sign-in (scrypt + constant-time verification)
@@ -1132,10 +1061,9 @@ export function createClientPortalRouter(
       return;
     }
 
-    if (needsInitialSetup()) {
-      res.status(409).json({
-        error: 'Portal administrator passcode has not been initialized yet.',
-        needsInitialSetup: true,
+    if (!isPortalAuthConfigured()) {
+      res.status(503).json({
+        error: 'Portal sign-in is not configured yet. Please contact the Mahi Group executive desk.',
       });
       return;
     }
