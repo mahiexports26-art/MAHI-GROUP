@@ -1372,4 +1372,10 @@ async function startServer() {
   });
 }
 
-void startServer();
+// On Vercel, api/index.ts serves this app as a serverless function and the
+// static frontend is served from dist by the platform, so no listener is started.
+if (!process.env.VERCEL) {
+  void startServer();
+}
+
+export default app;
