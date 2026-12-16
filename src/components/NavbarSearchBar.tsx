@@ -857,7 +857,7 @@ export function NavbarSearchBar({
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder={t.search.placeholder}
                     aria-label={t.search.placeholder}
-                    className="flex-1 min-w-0 bg-transparent text-sm text-[#121417] dark:text-[#F7F7F4] placeholder:text-[#6B7280] dark:placeholder:text-[#8E95A2] focus:outline-none"
+                    className="flex-1 min-w-0 bg-transparent text-sm text-[#121417] dark:text-[#F7F7F4] placeholder:text-[#6B7280] dark:placeholder:text-[#8E95A2] focus:outline-none [&::-webkit-search-cancel-button]:hidden"
                   />
                   {query && (
                     <button

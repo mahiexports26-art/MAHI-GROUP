@@ -1289,6 +1289,11 @@ app.use('/api/portal', createClientPortalRouter(checkSameOrigin));
 // Premium Cars Price Drop Alert Subscriptions
 app.use('/api/premium-cars', createPriceAlertRouter(checkSameOrigin));
 
+// Unmatched API paths must not fall through to the SPA HTML fallback.
+app.use('/api', (_req: Request, res: Response) => {
+  res.status(404).json({ error: 'API endpoint not found.' });
+});
+
 async function mountFrontend(server: http.Server) {
   if (isDevMode) {
     const { createServer: createViteServer } = await import('vite');
