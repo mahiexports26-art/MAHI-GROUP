@@ -8,6 +8,7 @@ import {
   DUBAI_OFFICE_CONTACT,
   OFFICE_LOCATION,
   PREMIUM_CARS_CONTACT,
+  SERVICE_REVIEWS,
 } from '../data/enterpriseData';
 import { useLanguage } from '../i18n/LanguageContext';
 import { downloadPremiumBrochurePdf } from '../utils/brochurePdf';
@@ -167,7 +168,7 @@ export function Footer({
             <p className="mt-3 text-sm text-[#525866] max-w-sm leading-relaxed">
               <BrandHighlightText text={t.footer.description} />
             </p>
-            <div className="mt-4 inline-flex flex-col items-stretch gap-2.5 print:hidden">
+            <div className="mt-4 flex sm:inline-flex flex-col items-stretch gap-2.5 w-full sm:w-auto max-w-sm print:hidden">
               {onRequestCallback && (
                 <button
                   type="button"
@@ -595,7 +596,7 @@ export function Footer({
               </li>
               <li>
                 <a href="#reviews" className="hover:text-[#121417] transition-colors">
-                  Client Reviews (20)
+                  Client Reviews ({SERVICE_REVIEWS.length})
                 </a>
               </li>
               <li>

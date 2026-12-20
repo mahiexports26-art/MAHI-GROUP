@@ -55,7 +55,7 @@ export function ActivityToast({ onSelectDivision }: ActivityToastProps) {
     <div
       aria-live="polite"
       aria-atomic="true"
-      className="fixed bottom-[8.25rem] lg:bottom-[4.25rem] start-3 sm:start-6 z-30 max-w-[calc(100vw-5.75rem)] sm:max-w-[330px] pointer-events-none print:hidden"
+      className="fixed bottom-[calc(7.75rem+env(safe-area-inset-bottom))] lg:bottom-[4.25rem] start-3 sm:start-6 z-30 max-w-[calc(100vw-5rem)] sm:max-w-[330px] pointer-events-none print:hidden"
     >
       <AnimatePresence mode="wait">
         {visible && (

@@ -166,7 +166,7 @@ export function ClientTestimonials({ onInquireDivision }: ClientTestimonialsProp
             <div
               role="tablist"
               aria-label={t.clientTestimonials.filterAria}
-              className="inline-flex items-center gap-1 p-1 bg-[#EBEAE4] rounded-lg overflow-x-auto max-w-full"
+              className="flex sm:inline-flex items-center gap-1 p-1 bg-[#EBEAE4] rounded-lg overflow-x-auto w-full sm:w-auto max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
               {FILTER_ORDER.map((filterId) => {
                 const isActive = activeFilter === filterId;
@@ -177,7 +177,7 @@ export function ClientTestimonials({ onInquireDivision }: ClientTestimonialsProp
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => handleSelectFilter(filterId)}
-                    className={`relative px-3 py-2 min-h-[38px] text-xs font-medium rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] ${
+                    className={`relative px-3 py-2 min-h-[40px] sm:min-h-[38px] text-xs font-medium rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] ${
                       isActive
                         ? 'text-[#121417]'
                         : 'text-[#525866] hover:text-[#121417]'
@@ -263,7 +263,7 @@ export function ClientTestimonials({ onInquireDivision }: ClientTestimonialsProp
               className="grid grid-cols-1 lg:grid-cols-12"
             >
               {/* Left Narrative Column */}
-              <div className="lg:col-span-8 p-6 sm:p-8 lg:p-10 flex flex-col justify-between">
+              <div className="lg:col-span-8 p-4 sm:p-8 lg:p-10 flex flex-col justify-between">
                 <div>
                   {/* Unboxed Metadata Bar */}
                   <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
@@ -340,7 +340,7 @@ export function ClientTestimonials({ onInquireDivision }: ClientTestimonialsProp
               </div>
 
               {/* Right Outcome Summary Column */}
-              <div className="lg:col-span-4 bg-[#FCFBF8] border-t lg:border-t-0 lg:border-s border-[#E3E2DC] p-6 sm:p-8 flex flex-col justify-between gap-6">
+              <div className="lg:col-span-4 bg-[#FCFBF8] border-t lg:border-t-0 lg:border-s border-[#E3E2DC] p-4 sm:p-8 flex flex-col justify-between gap-5 sm:gap-6">
                 <div className="space-y-6">
                   <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#9A5B13]">
                     <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />

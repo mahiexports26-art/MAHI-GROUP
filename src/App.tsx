@@ -631,7 +631,7 @@ function AppContent() {
   };
 
   return (
-    <div className="relative min-h-screen flex flex-col pb-16 lg:pb-0 bg-[#F7F7F4] dark:bg-[#0B0D10] text-[#121417] dark:text-[#F7F7F4] transition-colors duration-[460ms] ease-[cubic-bezier(0.22,1,0.36,1)]">
+    <div className="relative min-h-screen flex flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0 bg-[#F7F7F4] dark:bg-[#0B0D10] text-[#121417] dark:text-[#F7F7F4] transition-colors duration-[460ms] ease-[cubic-bezier(0.22,1,0.36,1)]">
             <PremiumMovingBackdrop />
             <FocusLightingOverlay />
             <ScrollProgressBar />

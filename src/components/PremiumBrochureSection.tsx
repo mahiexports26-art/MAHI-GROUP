@@ -691,7 +691,7 @@ export function PremiumBrochureSection({
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.98 }}
                       transition={{ duration: prefersReducedMotion ? 0.08 : 0.16 }}
-                      className="absolute start-0 sm:start-auto sm:end-0 mt-1.5 w-[min(90vw,340px)] z-30 rounded-lg border border-[#D9D8D0] dark:border-[#343942] bg-white dark:bg-[#16191D] shadow-xl overflow-hidden"
+                      className="absolute start-0 sm:start-auto sm:end-0 mt-1.5 w-[min(calc(100vw-3rem),340px)] z-30 rounded-lg border border-[#D9D8D0] dark:border-[#343942] bg-white dark:bg-[#16191D] shadow-xl overflow-hidden"
                     >
                       <div className="px-3.5 py-2.5 bg-[#FAF9F6] dark:bg-[#111418] border-b border-[#EBEAE4] dark:border-[#2A2E35] flex items-center justify-between gap-2">
                         <span className="text-[11px] font-bold uppercase tracking-[0.05em] text-[#9A5B13] dark:text-[#F2B766]">
@@ -919,12 +919,12 @@ export function PremiumBrochureSection({
               </div>
 
               {/* Export & Import Presets / Client History JSON Backup */}
-              <div className="inline-flex items-center gap-1.5 shrink-0">
+              <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={handleExportPresetsJson}
                   aria-label={watermarkCopy.exportJsonAria}
-                  className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] rounded-md border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] ${
+                  className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[40px] sm:min-h-[38px] rounded-md border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] ${
                     backupExportedRecently
                       ? 'bg-[#EDF7F1] dark:bg-[#143020] border-[#126032]/30 text-[#126032] dark:text-[#5BD68D]'
                       : 'bg-[#FAF9F6] dark:bg-[#101317] border-[#D9D8D0] dark:border-[#343942] hover:border-[#9A5B13] dark:hover:border-[#D69E56] text-[#121417] dark:text-[#F7F7F4]'
@@ -959,7 +959,7 @@ export function PremiumBrochureSection({
                   type="button"
                   onClick={() => importFileInputRef.current?.click()}
                   aria-label={watermarkCopy.importJsonAria}
-                  className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] rounded-md border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] ${
+                  className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[40px] sm:min-h-[38px] rounded-md border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] ${
                     backupImportState.status === 'success'
                       ? 'bg-[#EDF7F1] dark:bg-[#143020] border-[#126032]/30 text-[#126032] dark:text-[#5BD68D]'
                       : backupImportState.status === 'error'
@@ -993,7 +993,7 @@ export function PremiumBrochureSection({
                     setResetConfirmOpen(true);
                   }}
                   aria-label={watermarkCopy.quickResetAria}
-                  className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] rounded-md border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] ${
+                  className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[40px] sm:min-h-[38px] rounded-md border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] ${
                     presetsResetRecently
                       ? 'bg-[#EDF7F1] dark:bg-[#143020] border-[#126032]/30 text-[#126032] dark:text-[#5BD68D]'
                       : 'bg-[#FAF9F6] dark:bg-[#101317] border-[#D9D8D0] dark:border-[#343942] hover:border-[#9A5B13] dark:hover:border-[#D69E56] text-[#121417] dark:text-[#F7F7F4]'
@@ -1017,7 +1017,7 @@ export function PremiumBrochureSection({
 
               {watermarkConfig.enabled && (
                 <>
-                  <div className="relative flex-1 min-w-[200px] sm:max-w-[250px]">
+                  <div className="relative w-full sm:w-auto sm:flex-1 sm:min-w-[200px] sm:max-w-[250px]">
                     <label htmlFor="brochure-client-watermark" className="sr-only">
                       {watermarkCopy.clientInputLabel}
                     </label>

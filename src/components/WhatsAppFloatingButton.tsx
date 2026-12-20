@@ -215,7 +215,7 @@ export function WhatsAppFloatingButton({
                 ? { duration: 0.01 }
                 : { type: 'spring', stiffness: 420, damping: 28 }
             }
-            className="fixed bottom-[calc(8.25rem+52px)] lg:bottom-[calc(5rem+52px)] end-3 sm:end-6 z-50 w-[min(350px,calc(100vw-1.5rem))] rounded-xl bg-white dark:bg-[#16191D] border border-[#D9D8D0] dark:border-[#2A2E35] shadow-2xl overflow-hidden"
+            className="fixed bottom-[calc(7.75rem+env(safe-area-inset-bottom)+52px)] lg:bottom-[calc(5rem+52px)] end-3 sm:end-6 z-50 w-[min(350px,calc(100vw-1.5rem))] max-h-[calc(100dvh-11.5rem)] lg:max-h-[calc(100dvh-9rem)] rounded-xl bg-white dark:bg-[#16191D] border border-[#D9D8D0] dark:border-[#2A2E35] shadow-2xl overflow-y-auto"
           >
             {/* Header */}
             <div className="dark-keep-bg bg-[#126032] px-4 py-3 text-white flex items-start justify-between gap-2">
@@ -372,16 +372,16 @@ export function WhatsAppFloatingButton({
         aria-haspopup="dialog"
         aria-label={t.whatsapp.ariaLabel}
         title={t.whatsapp.ariaLabel}
-        className="dark-keep-bg fixed bottom-[8.25rem] lg:bottom-20 end-3 sm:end-6 z-40 print:hidden inline-flex items-center gap-2 px-3.5 py-2.5 min-h-[44px] rounded-full bg-[#126032] hover:bg-[#0D4A26] text-white border border-[#22A058]/60 shadow-lg transition-all duration-150 hover:-translate-y-0.5 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#15803D]"
+        className="dark-keep-bg fixed bottom-[calc(7.75rem+env(safe-area-inset-bottom))] lg:bottom-20 end-3 sm:end-6 z-40 print:hidden inline-flex items-center justify-center gap-2 w-11 h-11 p-0 sm:w-auto sm:h-auto sm:px-3.5 sm:py-2.5 sm:min-h-[44px] rounded-full bg-[#126032] hover:bg-[#0D4A26] text-white border border-[#22A058]/60 shadow-lg transition-all duration-150 hover:-translate-y-0.5 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#15803D]"
       >
-        <WhatsAppIcon className="w-4 h-4 shrink-0 text-white" />
-        <span className="text-xs font-semibold tracking-tight text-white">
+        <WhatsAppIcon className="w-5 h-5 sm:w-4 sm:h-4 shrink-0 text-white" />
+        <span className="hidden sm:inline text-xs font-semibold tracking-tight text-white">
           {t.whatsapp.buttonLabel}
         </span>
         {isOpen ? (
-          <ChevronDown className="w-3.5 h-3.5 shrink-0 text-white/85" aria-hidden="true" />
+          <ChevronDown className="hidden sm:inline w-3.5 h-3.5 shrink-0 text-white/85" aria-hidden="true" />
         ) : (
-          <ChevronUp className="w-3.5 h-3.5 shrink-0 text-white/85" aria-hidden="true" />
+          <ChevronUp className="hidden sm:inline w-3.5 h-3.5 shrink-0 text-white/85" aria-hidden="true" />
         )}
       </button>
     </div>

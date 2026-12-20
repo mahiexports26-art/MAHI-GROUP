@@ -78,7 +78,7 @@ export function ServiceReviewsSection() {
             <div
               role="tablist"
               aria-label="Filter client reviews by service division"
-              className="inline-flex items-center gap-1 p-1 bg-[#EBEAE4] rounded-lg overflow-x-auto max-w-full"
+              className="flex sm:inline-flex items-center gap-1 p-1 bg-[#EBEAE4] rounded-lg overflow-x-auto w-full sm:w-auto max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
               {FILTER_TABS.map((tab) => {
                 const isActive = activeFilter === tab.id;
@@ -89,7 +89,7 @@ export function ServiceReviewsSection() {
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => setActiveFilter(tab.id)}
-                    className={`px-3 py-2 min-h-[36px] text-xs font-medium rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] ${
+                    className={`px-3 py-2 min-h-[40px] sm:min-h-[36px] text-xs font-medium rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] ${
                       isActive
                         ? 'bg-white text-[#121417] shadow-xs'
                         : 'text-[#525866] hover:text-[#121417]'
@@ -135,7 +135,7 @@ export function ServiceReviewsSection() {
           {visibleReviews.map((review) => (
             <article
               key={review.id}
-              className="bg-[#FCFBF8] border border-[#E3E2DC] rounded-lg p-6 flex flex-col justify-between transition-colors duration-150 hover:border-[#B9B7AE]"
+              className="bg-[#FCFBF8] border border-[#E3E2DC] rounded-lg p-4 sm:p-6 flex flex-col justify-between transition-colors duration-150 hover:border-[#B9B7AE]"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#EBEAE4]">

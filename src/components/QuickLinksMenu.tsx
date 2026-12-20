@@ -187,7 +187,7 @@ export function QuickLinksMenu({ isLiveChatOpen = false, onJumpToSection }: Quic
     <div
       ref={containerRef}
       dir={isRtl ? 'rtl' : 'ltr'}
-      className="fixed top-1/2 -translate-y-1/2 end-3 sm:end-5 z-40 print:hidden flex items-center"
+      className="hidden md:flex fixed top-1/2 -translate-y-1/2 end-3 sm:end-5 z-40 print:hidden items-center"
     >
       <AnimatePresence>
         {isOpen && (

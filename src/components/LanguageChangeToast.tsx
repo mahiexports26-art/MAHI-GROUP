@@ -51,7 +51,7 @@ export function LanguageChangeToast() {
       role="status"
       aria-live="polite"
       aria-atomic="true"
-      className="fixed top-[6.25rem] end-4 sm:end-6 z-50 pointer-events-none max-w-[calc(100vw-2rem)] sm:max-w-[360px] print:hidden"
+      className="fixed top-[4.25rem] sm:top-[6.25rem] end-3 sm:end-6 z-50 pointer-events-none max-w-[calc(100vw-1.5rem)] sm:max-w-[360px] print:hidden"
     >
       <AnimatePresence mode="wait">
         {visible && (

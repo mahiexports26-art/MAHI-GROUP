@@ -100,7 +100,7 @@ export function ScrollToTopButton({ isLiveChatOpen = false }: ScrollToTopButtonP
           animate={{ opacity: 1, y: 0 }}
           exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
           transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.18, ease: 'easeOut' }}
-          className="fixed bottom-[12rem] lg:bottom-[8.75rem] end-3 sm:end-6 z-40 print:hidden"
+          className="fixed bottom-[calc(11rem+env(safe-area-inset-bottom))] lg:bottom-[8.75rem] end-3 sm:end-6 z-40 print:hidden"
         >
           <div
             className="relative flex items-center"
@@ -165,7 +165,7 @@ export function ScrollToTopButton({ isLiveChatOpen = false }: ScrollToTopButtonP
               onBlur={hideTooltip}
               aria-label={showTooltip ? undefined : tooltipLabel}
               aria-labelledby={showTooltip ? tooltipId : undefined}
-              className="group w-10 h-10 rounded-full bg-white dark:bg-[#16191D] text-[#121417] dark:text-[#F7F7F4] border border-[#D9D8D0] dark:border-[#2A2E35] hover:border-[#9A5B13] dark:hover:border-[#D69E56] hover:text-[#9A5B13] dark:hover:text-[#D69E56] shadow-md inline-flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#101317] focus-visible:ring-[#9A5B13]"
+              className="group w-11 h-11 sm:w-10 sm:h-10 rounded-full bg-white dark:bg-[#16191D] text-[#121417] dark:text-[#F7F7F4] border border-[#D9D8D0] dark:border-[#2A2E35] hover:border-[#9A5B13] dark:hover:border-[#D69E56] hover:text-[#9A5B13] dark:hover:text-[#D69E56] shadow-md inline-flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#101317] focus-visible:ring-[#9A5B13]"
             >
               <ArrowUp
                 className="w-4 h-4 transition-transform duration-150 ease-out group-hover:-translate-y-0.5 motion-reduce:transform-none"

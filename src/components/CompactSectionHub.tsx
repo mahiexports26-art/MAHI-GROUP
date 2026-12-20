@@ -77,7 +77,7 @@ export function CompactSectionHub<T extends string>({
               {kicker}
             </div>
             <h2
-              className={`font-display text-lg sm:text-xl font-bold tracking-tight truncate ${
+              className={`font-display text-base sm:text-xl font-bold tracking-tight leading-snug text-balance sm:truncate ${
                 isObsidian ? 'text-white' : 'text-[#121417] dark:text-[#F7F7F4]'
               }`}
             >
@@ -94,7 +94,7 @@ export function CompactSectionHub<T extends string>({
           <div
             role="tablist"
             aria-label={title}
-            className={`print:hidden inline-flex flex-wrap items-center gap-1 p-1 rounded-lg border ${
+            className={`print:hidden flex sm:inline-flex flex-nowrap sm:flex-wrap items-center gap-1 p-1 rounded-lg border overflow-x-auto w-full sm:w-auto max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
               isObsidian
                 ? 'bg-[#0E1014] border-[#2A2E35]'
                 : 'bg-[#EBEAE4] dark:bg-[#1A1E24] border-[#D9D8D0]/70 dark:border-[#2E343D]'
@@ -111,7 +111,7 @@ export function CompactSectionHub<T extends string>({
                   role="tab"
                   aria-selected={isSelected}
                   onClick={() => onSelectTab(tab.id)}
-                  className={`relative inline-flex items-center gap-1.5 px-3 py-2 min-h-[36px] text-xs font-semibold rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] ${
+                  className={`relative inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] sm:min-h-[36px] text-xs font-semibold rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] ${
                     isSelected
                       ? isObsidian
                         ? 'text-[#121417]'

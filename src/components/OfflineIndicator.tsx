@@ -103,7 +103,7 @@ export function OfflineIndicator() {
           animate={{ opacity: 1, y: 0 }}
           exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
           transition={{ duration: prefersReducedMotion ? 0 : 0.2 }}
-          className={`fixed bottom-16 lg:bottom-5 start-4 z-50 max-w-[calc(100vw-2rem)] sm:max-w-md rounded-lg border px-3.5 py-2.5 shadow-xl flex items-center gap-3 print:hidden ${
+          className={`fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] lg:bottom-5 start-3 sm:start-4 z-50 max-w-[calc(100vw-1.5rem)] sm:max-w-md rounded-lg border px-3.5 py-2.5 shadow-xl flex items-center gap-3 print:hidden ${
             activeMode === 'offline'
               ? 'bg-[#121417] text-[#F7F7F4] border-[#D69E56] dark-keep-bg dark-keep-text'
               : activeMode === 'reconnected'

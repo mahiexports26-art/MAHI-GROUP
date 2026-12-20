@@ -19,6 +19,12 @@
     font-family: var(--font-sans);
     color: #121417;
     background-color: #F7F7F4;
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    overflow-x: clip;
   }
 
   html.dark {

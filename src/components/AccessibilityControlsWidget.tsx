@@ -124,7 +124,7 @@ export function AccessibilityControlsWidget() {
   };
 
   return (
-    <div ref={containerRef} className="fixed bottom-[4.75rem] lg:bottom-5 start-3 sm:start-6 z-40 print:hidden">
+    <div ref={containerRef} className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] lg:bottom-5 start-3 sm:start-6 z-40 print:hidden">
       <AnimatePresence>
         {isOpen && (
           <motion.section

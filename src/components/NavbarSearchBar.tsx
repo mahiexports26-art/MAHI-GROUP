@@ -803,7 +803,7 @@ export function NavbarSearchBar({
         aria-controls={listboxId}
         aria-label={t.search.triggerLabel}
         title={`${t.search.triggerLabel} (Ctrl+K)`}
-        className="md:hidden inline-flex items-center justify-center w-9 h-[34px] rounded-md bg-[#EBEAE4] dark:bg-[#1E2228] border border-[#D9D8D0] dark:border-[#2E333C] text-[#525866] dark:text-[#A8AFB9] hover:border-[#9A5B13] dark:hover:border-[#D69E56] hover:text-[#121417] dark:hover:text-white transition-colors duration-150 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13]"
+        className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-md bg-[#EBEAE4] dark:bg-[#1E2228] border border-[#D9D8D0] dark:border-[#2E333C] text-[#525866] dark:text-[#A8AFB9] hover:border-[#9A5B13] dark:hover:border-[#D69E56] hover:text-[#121417] dark:hover:text-white transition-colors duration-150 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13]"
       >
         <Search className="w-3.5 h-3.5 text-[#9A5B13] dark:text-[#D69E56]" aria-hidden="true" />
       </button>

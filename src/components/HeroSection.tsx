@@ -390,7 +390,7 @@ export function HeroSection({
 
             <motion.h1
               {...fadeSlideUp(0.16, 18, 0.55)}
-              className="font-display text-[clamp(2.15rem,3.8vw,3.35rem)] font-bold leading-[1.08] tracking-tight text-[#121417] dark:text-[#F7F7F4] text-balance mb-3"
+              className="font-display text-[clamp(1.75rem,6vw,3.35rem)] font-bold leading-[1.1] tracking-tight text-[#121417] dark:text-[#F7F7F4] text-balance mb-3"
             >
               <BrandHighlightText text={t.hero.headline} />
             </motion.h1>
@@ -415,11 +415,11 @@ export function HeroSection({
             {...fadeSlideUp(0.26, 14, 0.45)}
             className="lg:col-span-5 flex flex-col sm:flex-row lg:flex-col lg:items-end justify-between gap-4 print:hidden"
           >
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={onPrimaryAction}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[44px] text-sm font-semibold text-white bg-[#121417] hover:bg-[#272B30] dark:bg-[#D69E56] dark:hover:bg-[#E5B06B] dark:text-[#121417] rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#9A5B13] animate-cta-pulse"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[44px] text-sm font-semibold text-white bg-[#121417] hover:bg-[#272B30] dark:bg-[#D69E56] dark:hover:bg-[#E5B06B] dark:text-[#121417] rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#9A5B13] animate-cta-pulse"
               >
                 <span>{t.hero.primaryCta}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -428,7 +428,7 @@ export function HeroSection({
               <button
                 type="button"
                 onClick={onExploreDivisions}
-                className="inline-flex items-center justify-center px-5 py-3 min-h-[44px] text-sm font-medium text-[#121417] dark:text-[#F7F7F4] bg-white dark:bg-[#16191D] border border-[#D9D8D0] dark:border-[#343942] hover:border-[#121417] dark:hover:border-[#D69E56] rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#9A5B13]"
+                className="w-full sm:w-auto inline-flex items-center justify-center px-5 py-3 min-h-[44px] text-sm font-medium text-[#121417] dark:text-[#F7F7F4] bg-white dark:bg-[#16191D] border border-[#D9D8D0] dark:border-[#343942] hover:border-[#121417] dark:hover:border-[#D69E56] rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#9A5B13]"
               >
                 {t.hero.secondaryCta}
               </button>
@@ -502,7 +502,7 @@ export function HeroSection({
             <div
               role="tablist"
               aria-label={filterCopy.tabListAriaLabel}
-              className="flex flex-wrap items-center gap-1.5 print:hidden"
+              className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden print:hidden"
             >
               {HERO_DIVISION_FILTER_ORDER.map((tabId) => {
                 const isActive = activeFilter === tabId;
@@ -513,7 +513,7 @@ export function HeroSection({
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => setActiveFilter(tabId)}
-                    className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-md border text-xs font-semibold transition-colors duration-150 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] ${
+                    className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] sm:min-h-[34px] rounded-md border text-xs font-semibold transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] ${
                       isActive
                         ? 'text-white dark:text-[#121417] border-[#121417] dark:border-[#D69E56]'
                         : 'bg-white dark:bg-[#16191D] text-[#4B515C] dark:text-[#CBD1DB] border-[#D9D8D0] dark:border-[#2A2E35] hover:border-[#9A5B13] dark:hover:border-[#D69E56] hover:text-[#121417] dark:hover:text-[#F7F7F4]'
@@ -565,7 +565,7 @@ export function HeroSection({
                   ? { duration: 0 }
                   : { duration: 0.24, ease: EASE_OUT_EXPO }
               }
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5"
+              className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5"
             >
               {activeKpiList.map((kpi, idx) => (
                 <motion.div
@@ -591,9 +591,9 @@ export function HeroSection({
                           delay: idx * 0.07,
                         }
                   }
-                  className="print-avoid-break space-y-1 bg-white dark:bg-[#16191D] border border-[#E3E2DC] dark:border-[#2A2E35] border-t-2 border-t-[#9A5B13]/75 hover:border-[#9A5B13] hover:-translate-y-0.5 hover:shadow-lg rounded-lg p-4 transition-all duration-300"
+                  className="print-avoid-break space-y-1 bg-white dark:bg-[#16191D] border border-[#E3E2DC] dark:border-[#2A2E35] border-t-2 border-t-[#9A5B13]/75 hover:border-[#9A5B13] hover:-translate-y-0.5 hover:shadow-lg rounded-lg p-3 sm:p-4 transition-all duration-300"
                 >
-                  <div className="font-mono text-2xl sm:text-[28px] font-medium tracking-tight text-[#121417] dark:text-[#F7F7F4] tabular-nums">
+                  <div className="font-mono text-xl sm:text-[28px] font-medium tracking-tight text-[#121417] dark:text-[#F7F7F4] tabular-nums">
                     <HeroKpiCounter
                       key={`${activeFilter}-${idx}-${kpi.value}`}
                       value={kpi.value}
@@ -601,10 +601,10 @@ export function HeroSection({
                       inView={kpiStripInView}
                     />
                   </div>
-                  <div className="text-sm font-semibold text-[#121417] dark:text-[#F7F7F4]">
+                  <div className="text-xs sm:text-sm font-semibold text-[#121417] dark:text-[#F7F7F4] leading-snug">
                     {kpi.label}
                   </div>
-                  <p className="text-xs leading-relaxed text-[#525866] dark:text-[#A8AFB9]">
+                  <p className="text-[11px] sm:text-xs leading-relaxed text-[#525866] dark:text-[#A8AFB9]">
                     {kpi.detail}
                   </p>
                 </motion.div>

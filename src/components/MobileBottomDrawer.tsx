@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { SERVICE_REVIEWS } from '../data/enterpriseData';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useWishlist } from '../wishlist/WishlistContext';
 import { GlobalCurrencySwitcher } from './CurrencySwitcher';
@@ -436,7 +437,7 @@ export function MobileBottomDrawer({
             tabId: 'reviews',
             sectionId: 'reviews',
             label: copy.hubGroups.proof.reviews,
-            countText: '(20)',
+            countText: `(${SERVICE_REVIEWS.length})`,
             Icon: Star,
           },
         ],

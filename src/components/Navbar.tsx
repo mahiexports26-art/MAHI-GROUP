@@ -199,7 +199,7 @@ export function Navbar({
       <div
         dir="ltr"
         aria-hidden="true"
-        className="relative bg-[#0B0D10] dark-keep-bg text-[#F7F7F4] py-1 overflow-hidden border-b border-[#9A5B13]/45 select-none"
+        className="hidden sm:block relative bg-[#0B0D10] dark-keep-bg text-[#F7F7F4] py-1 overflow-hidden border-b border-[#9A5B13]/45 select-none"
       >
         <div className="flex w-max animate-luxury-marquee">
           {[0, 1].map((dup) => (
@@ -220,7 +220,7 @@ export function Navbar({
         </div>
       </div>
 
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2.5 sm:gap-5">
+      <div className="max-w-[1280px] mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-5">
         {/* Zone 1: Brand emblem + wordmark */}
         <a
           href="#top"
@@ -232,7 +232,7 @@ export function Navbar({
               onNavigateSection('top');
             }
           }}
-          className="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-tight text-[#121417] dark:text-[#F2B766] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] rounded-sm"
+          className="inline-flex items-center gap-2 sm:gap-2.5 font-display text-base sm:text-lg font-bold tracking-tight text-[#121417] dark:text-[#F2B766] whitespace-nowrap min-w-0 shrink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] rounded-sm"
         >
           <span className="w-7 h-7 rounded-full overflow-hidden bg-black border-2 border-[#D69E56] shrink-0 mahi-logo-animated">
             <img
@@ -243,7 +243,7 @@ export function Navbar({
               className="w-full h-full object-cover scale-110 mahi-logo-img-animated"
             />
           </span>
-          <span className="mahi-logo-text-animated transition-colors duration-200">{t.nav.brand}</span>
+          <span className="mahi-logo-text-animated transition-colors duration-200 truncate">{t.nav.brand}</span>
         </a>
 
         {/* Zone 2: Single-line navigation links with live scroll-spy indicator & section progress bar */}
@@ -343,28 +343,40 @@ export function Navbar({
             openSignal={effectiveSearchSignal}
             externalVoiceQuery={voiceSearchQuery}
           />
-          <VoiceCommandControl
-            onNavigateSection={(sectionId) => {
-              if (onNavigateSection) {
-                onNavigateSection(sectionId);
-                return;
+          <div className="hidden md:inline-flex items-center">
+            <VoiceCommandControl
+              onNavigateSection={(sectionId) => {
+                if (onNavigateSection) {
+                  onNavigateSection(sectionId);
+                  return;
+                }
+                if (sectionId === 'top') {
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                } else {
+                  document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+              }}
+              onSelectDivisionCatalog={onSearchDivisionCatalog}
+              onVoiceSearchQuery={(spoken) =>
+                setVoiceSearchQuery((prev) => ({ text: spoken, seq: (prev?.seq ?? 0) + 1 }))
               }
-              if (sectionId === 'top') {
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              } else {
-                document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-              }
-            }}
-            onSelectDivisionCatalog={onSearchDivisionCatalog}
-            onVoiceSearchQuery={(spoken) =>
-              setVoiceSearchQuery((prev) => ({ text: spoken, seq: (prev?.seq ?? 0) + 1 }))
-            }
-          />
-          <AmbientMusicPlayer />
-          <ThemeToggle />
-          <GlobalCurrencySwitcher variant="navbar-toggle" />
-          <LanguageSwitcher />
-          <PWAInstallButton variant="navbar" />
+            />
+          </div>
+          <div className="hidden lg:inline-flex items-center">
+            <AmbientMusicPlayer />
+          </div>
+          <div className="inline-flex items-center">
+            <ThemeToggle />
+          </div>
+          <div className="hidden md:inline-flex items-center">
+            <GlobalCurrencySwitcher variant="navbar-toggle" />
+          </div>
+          <div className="hidden sm:inline-flex items-center">
+            <LanguageSwitcher />
+          </div>
+          <div className="hidden lg:inline-flex items-center">
+            <PWAInstallButton variant="navbar" />
+          </div>
 
           {onOpenClientPortal && (
             <button
@@ -372,7 +384,7 @@ export function Navbar({
               onClick={onOpenClientPortal}
               aria-label={portalLabel}
               title={portalLabel}
-              className={`inline-flex items-center justify-center gap-1.5 px-2.5 xl:px-3 py-2 min-h-[38px] rounded-md border text-xs font-semibold transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] ${
+              className={`hidden sm:inline-flex items-center justify-center gap-1.5 px-2.5 xl:px-3 py-2 min-h-[38px] rounded-md border text-xs font-semibold transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A5B13] ${
                 isPortalAuthenticated
                   ? 'border-[#126032]/60 dark:border-[#6EE7A8]/55 bg-[#EDF7F1] dark:bg-[#0F271A] text-[#126032] dark:text-[#6EE7A8]'
                   : 'border-[#D9D8D0] dark:border-[#343942] bg-white dark:bg-[#16191D] text-[#121417] dark:text-[#F7F7F4] hover:border-[#9A5B13] dark:hover:border-[#D69E56] hover:text-[#9A5B13] dark:hover:text-[#F2B766]'
@@ -414,11 +426,11 @@ export function Navbar({
         </div>
       </div>
 
-      {/* Compact Tablet & Mobile Scroll-Spy Link Strip (visible below lg) */}
+      {/* Compact Tablet Scroll-Spy Link Strip (hidden on phones to stay within sticky height budget) */}
       <nav
         ref={compactStripRef}
         aria-label="Section navigation"
-        className="lg:hidden border-t border-[#E3E2DC]/80 dark:border-[#242830] bg-[#FAF9F5]/95 dark:bg-[#14171C]/95 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="hidden md:block lg:hidden border-t border-[#E3E2DC]/80 dark:border-[#242830] bg-[#FAF9F5]/95 dark:bg-[#14171C]/95 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         <div className="max-w-[1280px] mx-auto px-3 sm:px-6 flex items-center gap-1 h-9 w-max min-w-full">
           {navLinks.map((link) => {

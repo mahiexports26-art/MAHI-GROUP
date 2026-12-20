@@ -210,7 +210,7 @@ export function LiveChatWidget({
           role="dialog"
           aria-modal="false"
           aria-label="Mahi Group Live Chat Desk"
-          className="fixed bottom-[8.25rem] lg:bottom-20 end-3 sm:end-6 z-50 w-[min(390px,calc(100vw-2rem))] bg-white border border-[#D9D8D0] rounded-lg shadow-2xl overflow-hidden flex flex-col max-h-[min(560px,calc(100vh-10rem))] lg:max-h-[min(560px,calc(100vh-7rem))]"
+          className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom)+3.5rem)] lg:bottom-20 end-3 sm:end-6 z-50 w-[min(390px,calc(100vw-1.5rem))] bg-white border border-[#D9D8D0] rounded-lg shadow-2xl overflow-hidden flex flex-col max-h-[min(560px,calc(100dvh-9.5rem))] lg:max-h-[min(560px,calc(100dvh-7rem))]"
         >
           {/* Header */}
           <div className="bg-[#121417] dark:bg-[#0B0D10] dark:border-b dark:border-[#2A2E35] text-white px-4 py-3.5 flex items-center justify-between gap-3">
@@ -365,7 +365,7 @@ export function LiveChatWidget({
         aria-expanded={isOpen}
         aria-label={isOpen ? t.chat.closeLabel : t.chat.openLabel}
         title={isOpen ? t.chat.closeLabel : t.chat.openLabel}
-        className="dark-keep-bg fixed bottom-[4.75rem] lg:bottom-5 end-3 sm:end-6 z-40 w-12 h-12 rounded-full bg-[#121417] dark:bg-[#16191D] hover:bg-[#9A5B13] dark:hover:bg-[#9A5B13] text-white border border-[#D69E56]/70 shadow-lg inline-flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#9A5B13]"
+        className="dark-keep-bg fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] lg:bottom-5 end-3 sm:end-6 z-40 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#121417] dark:bg-[#16191D] hover:bg-[#9A5B13] dark:hover:bg-[#9A5B13] text-white border border-[#D69E56]/70 shadow-lg inline-flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#9A5B13]"
       >
         {!isOpen && (
           <span
