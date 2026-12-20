@@ -375,8 +375,8 @@ export function TrackRecordSection({ onStartInquiry }: TrackRecordSectionProps) 
         />
       </div>
 
-      <div className="relative z-10 max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+      <div className="relative z-10 max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-10">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6 lg:mb-8">
           <div className="max-w-2xl">
             <div className="flex flex-wrap items-center gap-2.5 mb-2">
               <p className="text-xs font-medium text-[#D69E56] tracking-wide">
@@ -401,7 +401,7 @@ export function TrackRecordSection({ onStartInquiry }: TrackRecordSectionProps) 
         {/* Scroll-Triggered Count-Up Summary Strip (IntersectionObserver) */}
         <div
           ref={summaryStripRef}
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 py-5 px-5 mb-6 bg-[#1A1D21] border border-[#2A2E35] rounded-lg"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6 py-5 px-5 lg:py-6 lg:px-7 mb-6 bg-[#1A1D21] border border-[#2A2E35] rounded-lg"
         >
           {TRACK_RECORD_SUMMARY_STATS.map((stat, idx) => {
             const loc = t.trackRecord.stats[stat.id];

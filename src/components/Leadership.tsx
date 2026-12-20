@@ -103,7 +103,7 @@ export function Leadership({ onInquireDivision, onOpenLiveChat }: LeadershipProp
       aria-labelledby="leadership-heading"
       className="py-7 sm:py-9 bg-[#F2F1EC] border-b border-[#E3E2DC]"
     >
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-10">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
           <div className="max-w-2xl">
             <div className="flex flex-wrap items-center gap-2.5 mb-2">

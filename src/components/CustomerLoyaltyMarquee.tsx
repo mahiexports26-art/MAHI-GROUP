@@ -512,7 +512,7 @@ export function CustomerLoyaltyMarquee({
       className="relative z-10 py-8 sm:py-10 bg-[#F7F7F4] dark:bg-[#0E1115] border-y border-[#E3E2DC] dark:border-[#2A2E35] transition-colors duration-200"
     >
       {/* Header Row with Quiet Inline Proof Summary & Controls */}
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 mb-5 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+      <div className="max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-10 mb-5 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div className="min-w-0 space-y-1">
           <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#9A5B13] dark:text-[#F2B766]">
             <Award className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -602,7 +602,7 @@ export function CustomerLoyaltyMarquee({
 
       {/* Reduced-motion static grid OR seamless GPU-composited marquee */}
       {prefersReducedMotion ? (
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {visibleEntries.map((entry) => renderCard(entry, 'static'))}
         </div>
       ) : (

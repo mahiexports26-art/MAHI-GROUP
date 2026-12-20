@@ -1302,12 +1302,12 @@ export function ConsultationDesk({
   return (
     <section
       id="contact"
-      className="py-8 sm:py-10 bg-white border-b border-[#E3E2DC]"
+      className="py-8 sm:py-10 lg:py-14 bg-white border-b border-[#E3E2DC]"
     >
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-          {/* Left Column: Direct Advisory Desk Info */}
-          <div className="lg:col-span-5 space-y-6">
+      <div className="max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+          {/* Left Column: Direct Advisory Desk Info (Sticky on Desktop while scrolling form) */}
+          <div className="lg:col-span-5 lg:sticky lg:top-24 lg:self-start space-y-6">
             <div>
               <p className="text-xs font-medium text-[#9A5B13] tracking-wide mb-2">
                 {t.consultation.kicker}

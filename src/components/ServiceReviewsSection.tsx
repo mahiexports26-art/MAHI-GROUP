@@ -51,9 +51,9 @@ export function ServiceReviewsSection() {
   return (
     <section
       id="reviews"
-      className="py-7 sm:py-9 bg-white border-b border-[#E3E2DC]"
+      className="py-7 sm:py-9 lg:py-12 bg-white border-b border-[#E3E2DC]"
     >
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-10">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6">
           <div className="max-w-2xl">
             <p className="text-xs font-medium text-[#9A5B13] tracking-wide mb-2">
@@ -131,7 +131,7 @@ export function ServiceReviewsSection() {
         </div>
 
         {/* Reviews Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
           {visibleReviews.map((review) => (
             <article
               key={review.id}

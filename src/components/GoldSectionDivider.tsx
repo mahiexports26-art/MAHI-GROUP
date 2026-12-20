@@ -37,7 +37,7 @@ export function GoldSectionDivider({
             ? { duration: 0 }
             : { duration: 0.72, delay, ease: EASE_OUT_EXPO }
         }
-        className="relative max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-3 origin-center"
+        className="relative max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-10 flex items-center gap-3 origin-center"
       >
         <div className="h-px flex-1 bg-gradient-to-r from-transparent via-[#9A5B13]/40 dark:via-[#D69E56]/45 to-[#9A5B13]/85 dark:to-[#F2B766]/85" />
 

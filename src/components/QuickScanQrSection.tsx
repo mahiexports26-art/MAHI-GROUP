@@ -357,9 +357,9 @@ export function QuickScanQrSection({
     <section
       id="qr-access"
       dir={isRtl ? 'rtl' : 'ltr'}
-      className="py-8 sm:py-10 bg-[#FAF9F5] dark:bg-[#0D1014] border-b border-[#E3E2DC] dark:border-[#2A2E35]"
+      className="py-8 sm:py-10 lg:py-12 bg-[#FAF9F5] dark:bg-[#0D1014] border-b border-[#E3E2DC] dark:border-[#2A2E35]"
     >
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-10">
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#E3E2DC] dark:border-[#2A2E35]">
           <div className="max-w-2xl">
@@ -383,7 +383,7 @@ export function QuickScanQrSection({
         {/* 2-Column Scannable QR Grid */}
         <div className="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
           {/* Card 1: Corporate Brochure QR */}
-          <article className="flex flex-col justify-between bg-white dark:bg-[#16191D] border border-[#E3E2DC] dark:border-[#2A2E35] rounded-xl p-5 sm:p-6 shadow-xs">
+          <article className="flex flex-col justify-between bg-white dark:bg-[#16191D] border border-[#E3E2DC] dark:border-[#2A2E35] rounded-xl p-5 sm:p-6 lg:p-7 shadow-xs">
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.06em] text-[#9A5B13] dark:text-[#F2B766]">
@@ -658,7 +658,7 @@ export function QuickScanQrSection({
           </article>
 
           {/* Card 2: Contact & Consultation Desk QR */}
-          <article className="flex flex-col justify-between bg-white dark:bg-[#16191D] border border-[#E3E2DC] dark:border-[#2A2E35] rounded-xl p-5 sm:p-6 shadow-xs">
+          <article className="flex flex-col justify-between bg-white dark:bg-[#16191D] border border-[#E3E2DC] dark:border-[#2A2E35] rounded-xl p-5 sm:p-6 lg:p-7 shadow-xs">
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.06em] text-[#9A5B13] dark:text-[#F2B766]">

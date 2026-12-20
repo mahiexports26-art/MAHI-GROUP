@@ -253,7 +253,7 @@ export function MediaReelsSection({ onInquireCategory, onOpenLiveChat }: MediaRe
       id="media"
       className="py-7 sm:py-9 bg-white border-t border-[#E3E2DC] print:hidden"
     >
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-10">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6">
           <div className="max-w-2xl">
             <p className="text-xs font-medium text-[#9A5B13] tracking-wide mb-2">

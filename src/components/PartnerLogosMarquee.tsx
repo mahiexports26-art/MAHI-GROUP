@@ -182,7 +182,7 @@ export function PartnerLogosMarquee({ onSelectPartnerDivision }: PartnerLogosMar
       dir={isRtl ? 'rtl' : 'ltr'}
       className="relative z-10 py-8 sm:py-10 bg-white dark:bg-[#111418] border-b border-[#E3E2DC] dark:border-[#2A2E35] transition-colors duration-200"
     >
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 mb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+      <div className="max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-10 mb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
         <div>
           <p className="text-[11px] font-mono uppercase tracking-[0.12em] text-[#9A5B13] dark:text-[#D69E56]">
             {t.partnerLogos.kicker}
@@ -200,7 +200,7 @@ export function PartnerLogosMarquee({ onSelectPartnerDivision }: PartnerLogosMar
       </div>
 
       {prefersReducedMotion ? (
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+        <div className="max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-10 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
           {PARTNER_LOGOS.map((partner) => renderLogoCard(partner, 'static'))}
         </div>
       ) : (

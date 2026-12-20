@@ -294,7 +294,7 @@ export function HeroSection({
   return (
     <section
       id="top"
-      className="relative overflow-hidden pt-4 pb-8 sm:pt-5 sm:pb-10 lg:pt-6 lg:pb-12"
+      className="relative overflow-hidden pt-4 pb-8 sm:pt-5 sm:pb-10 lg:pt-8 lg:pb-14"
     >
       {/* Moving Atmospheric Hero Backdrop */}
       <div aria-hidden="true" className="absolute inset-0 pointer-events-none overflow-hidden print:hidden">
@@ -319,7 +319,7 @@ export function HeroSection({
         />
       </div>
 
-      <div className="relative z-10 max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="relative z-10 max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-10">
         {/* Full-Width Front Page Showcase Banner in Obsidian & Brushed Gold Frame */}
         <motion.div
           initial={
@@ -341,7 +341,7 @@ export function HeroSection({
             division="premium-cars"
             fallbackLabel="Mahi Group"
             eager
-            className="w-full max-h-[220px] sm:max-h-[290px] lg:max-h-[340px] object-cover object-center block"
+            className="w-full max-h-[220px] sm:max-h-[290px] lg:max-h-[380px] xl:max-h-[420px] object-cover object-center block"
           />
           {/* Subtle Luxury Champagne-Gold Sheen Sweep */}
           {!prefersReducedMotion && (
@@ -390,7 +390,7 @@ export function HeroSection({
 
             <motion.h1
               {...fadeSlideUp(0.16, 18, 0.55)}
-              className="font-display text-[clamp(1.75rem,6vw,3.35rem)] font-bold leading-[1.1] tracking-tight text-[#121417] dark:text-[#F7F7F4] text-balance mb-3"
+              className="font-display text-[clamp(1.75rem,6vw,3.35rem)] lg:text-[clamp(2.5rem,3.6vw,3.65rem)] font-bold leading-[1.08] tracking-tight text-[#121417] dark:text-[#F7F7F4] text-balance mb-3"
             >
               <BrandHighlightText text={t.hero.headline} />
             </motion.h1>
@@ -565,7 +565,7 @@ export function HeroSection({
                   ? { duration: 0 }
                   : { duration: 0.24, ease: EASE_OUT_EXPO }
               }
-              className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5"
+              className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5 xl:gap-6"
             >
               {activeKpiList.map((kpi, idx) => (
                 <motion.div
@@ -591,7 +591,7 @@ export function HeroSection({
                           delay: idx * 0.07,
                         }
                   }
-                  className="print-avoid-break space-y-1 bg-white dark:bg-[#16191D] border border-[#E3E2DC] dark:border-[#2A2E35] border-t-2 border-t-[#9A5B13]/75 hover:border-[#9A5B13] hover:-translate-y-0.5 hover:shadow-lg rounded-lg p-3 sm:p-4 transition-all duration-300"
+                  className="print-avoid-break space-y-1.5 bg-white dark:bg-[#16191D] border border-[#E3E2DC] dark:border-[#2A2E35] border-t-2 border-t-[#9A5B13]/75 hover:border-[#9A5B13] hover:-translate-y-0.5 hover:shadow-lg rounded-lg p-3 sm:p-4 lg:p-5 transition-all duration-300"
                 >
                   <div className="font-mono text-xl sm:text-[28px] font-medium tracking-tight text-[#121417] dark:text-[#F7F7F4] tabular-nums">
                     <HeroKpiCounter

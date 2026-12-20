@@ -253,7 +253,7 @@ export function ReadingOrientationStrip() {
           transition={{ duration: prefersReducedMotion ? 0 : 0.18, ease: [0.16, 1, 0.3, 1] }}
           className="bg-[#FAF9F5] dark:bg-[#15181D] border-b border-[#E3E2DC] dark:border-[#2A2E35] print:hidden"
         >
-          <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-7 flex items-center justify-between gap-3 text-[11px]">
+          <div className="max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-10 h-7 flex items-center justify-between gap-3 text-[11px]">
             <div className="flex items-center gap-2 min-w-0">
               <BookOpen
                 className="w-3.5 h-3.5 text-[#9A5B13] dark:text-[#F2B766] shrink-0"

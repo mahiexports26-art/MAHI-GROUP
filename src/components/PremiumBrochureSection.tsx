@@ -532,9 +532,9 @@ export function PremiumBrochureSection({
   return (
     <section
       id="brochure"
-      className="py-7 sm:py-9 bg-[#F7F7F4] border-b border-[#E3E2DC] print:hidden"
+      className="py-7 sm:py-9 lg:py-12 bg-[#F7F7F4] border-b border-[#E3E2DC] print:hidden"
     >
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-10">
         {/* Brochure Top Header & Actions */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6">
           <div className="max-w-2xl">

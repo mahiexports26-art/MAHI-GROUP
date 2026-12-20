@@ -999,7 +999,7 @@ export function OperationsMapSection({
       dir={isRtl ? 'rtl' : 'ltr'}
       className="py-7 sm:py-9 bg-white dark:bg-[#111418] border-b border-[#E3E2DC] dark:border-[#2A2E35] transition-colors duration-200"
     >
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-10">
         {/* Header */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-5">
           <div className="max-w-2xl">

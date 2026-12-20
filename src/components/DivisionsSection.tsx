@@ -227,9 +227,9 @@ export function DivisionsSection({
   return (
     <section
       id="divisions"
-      className="py-8 sm:py-10 bg-white border-y border-[#E3E2DC]"
+      className="py-8 sm:py-10 lg:py-12 bg-white border-y border-[#E3E2DC]"
     >
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-10">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
           <div className="max-w-2xl">
             <div className="flex flex-wrap items-center gap-2.5 mb-2">

@@ -1097,7 +1097,7 @@ export function VehicleSalesSection({
       dir={dir}
       className="py-16 sm:py-20 bg-[#F2F1EC]/75 dark:bg-[#0E1116] border-t border-b border-[#E3E2DC] dark:border-[#232730] transition-colors duration-[460ms]"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-10">
         {/* Editorial Section Header */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
           <div className="max-w-2xl space-y-2.5">

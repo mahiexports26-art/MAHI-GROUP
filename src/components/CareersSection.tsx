@@ -127,7 +127,7 @@ export function CareersSection({ onApplyForJob }: CareersSectionProps) {
       id="careers"
       className="py-7 sm:py-9 bg-white dark:bg-[#111317] border-b border-[#E3E2DC] dark:border-[#2A2E35]"
     >
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-10">
         {/* Header & General Apply CTA */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6">
           <div className="max-w-2xl">

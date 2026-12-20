@@ -146,9 +146,9 @@ export function Footer({
     </a>
   );
   return (
-    <footer className="bg-[#F7F7F4] py-12">
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 pb-10 border-b border-[#E3E2DC]">
+    <footer className="bg-[#F7F7F4] py-12 lg:py-16">
+      <div className="max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-10">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10 pb-10 border-b border-[#E3E2DC]">
           <div className="sm:col-span-2 lg:col-span-4">
             <a
               href="#top"

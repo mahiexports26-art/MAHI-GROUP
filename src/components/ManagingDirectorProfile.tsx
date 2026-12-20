@@ -45,10 +45,10 @@ export function ManagingDirectorProfile({
   return (
     <section
       id="leadership"
-      className="py-8 sm:py-10 bg-[#F7F7F4] border-b border-[#E3E2DC]"
+      className="py-8 sm:py-10 lg:py-12 bg-[#F7F7F4] border-b border-[#E3E2DC]"
     >
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-white border border-[#E3E2DC] border-t-2 border-t-[#9A5B13]/75 rounded-lg shadow-sm p-5 sm:p-7 flex flex-col justify-between">
+      <div className="max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-10">
+        <div className="bg-white border border-[#E3E2DC] border-t-2 border-t-[#9A5B13]/75 rounded-lg shadow-sm p-5 sm:p-7 lg:p-9 flex flex-col justify-between">
             <div className="space-y-4">
               <div>
                 <div className="flex flex-wrap items-center gap-2.5 mb-2">

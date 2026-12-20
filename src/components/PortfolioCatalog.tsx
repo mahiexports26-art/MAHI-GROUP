@@ -965,12 +965,12 @@ export function PortfolioCatalog({
   return (
     <section
       id="portfolio"
-      className="py-8 sm:py-10 bg-[#F7F7F4] dark:bg-[#0B0D10] text-[#121417] dark:text-[#F7F7F4] transition-colors duration-200"
+      className="py-8 sm:py-10 lg:py-12 bg-[#F7F7F4] dark:bg-[#0B0D10] text-[#121417] dark:text-[#F7F7F4] transition-colors duration-200"
     >
       <span className="sr-only" role="status" aria-live="polite">
         {copiedRefCode ? copyRefCopy.ariaCopied(copiedRefCode) : ''}
       </span>
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-10">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-6">
           <div className="max-w-2xl">
             <p className="text-xs font-medium text-[#9A5B13] dark:text-[#F2B766] tracking-wide mb-2">
@@ -1628,7 +1628,7 @@ export function PortfolioCatalog({
                 maxDelay={0.42}
                 threshold={0.04}
                 rootMargin="0px 0px -24px 0px"
-                className="print-catalog-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch"
+                className="print-catalog-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6 items-stretch"
               >
                 {filteredItems.map((item, idx) => (
                   <AnimatedStaggerItem

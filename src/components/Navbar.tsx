@@ -220,7 +220,7 @@ export function Navbar({
         </div>
       </div>
 
-      <div className="max-w-[1280px] mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-5">
+      <div className="max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 2xl:px-10 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4 xl:gap-6">
         {/* Zone 1: Brand emblem + wordmark */}
         <a
           href="#top"
@@ -324,7 +324,7 @@ export function Navbar({
         </nav>
 
         {/* Zone 3: Quick search + Visible Theme toggle + Language switcher + 1 primary action */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 xl:gap-2.5 shrink-0">
           <NavbarSearchBar
             onSelectDivision={onSearchDivision}
             onSelectDivisionCatalog={onSearchDivisionCatalog}
@@ -343,7 +343,7 @@ export function Navbar({
             openSignal={effectiveSearchSignal}
             externalVoiceQuery={voiceSearchQuery}
           />
-          <div className="hidden md:inline-flex items-center">
+          <div className="hidden md:inline-flex lg:hidden xl:inline-flex items-center">
             <VoiceCommandControl
               onNavigateSection={(sectionId) => {
                 if (onNavigateSection) {
@@ -362,7 +362,7 @@ export function Navbar({
               }
             />
           </div>
-          <div className="hidden lg:inline-flex items-center">
+          <div className="hidden xl:inline-flex items-center">
             <AmbientMusicPlayer />
           </div>
           <div className="inline-flex items-center">
@@ -374,7 +374,7 @@ export function Navbar({
           <div className="hidden sm:inline-flex items-center">
             <LanguageSwitcher />
           </div>
-          <div className="hidden lg:inline-flex items-center">
+          <div className="hidden xl:inline-flex items-center">
             <PWAInstallButton variant="navbar" />
           </div>
 
@@ -432,7 +432,7 @@ export function Navbar({
         aria-label="Section navigation"
         className="hidden md:block lg:hidden border-t border-[#E3E2DC]/80 dark:border-[#242830] bg-[#FAF9F5]/95 dark:bg-[#14171C]/95 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        <div className="max-w-[1280px] mx-auto px-3 sm:px-6 flex items-center gap-1 h-9 w-max min-w-full">
+        <div className="max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 flex items-center gap-1 h-9 w-max min-w-full">
           {navLinks.map((link) => {
             const isActive = activeHref === link.href;
             return (

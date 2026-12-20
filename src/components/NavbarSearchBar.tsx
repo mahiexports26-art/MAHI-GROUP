@@ -728,7 +728,7 @@ export function NavbarSearchBar({
   return (
     <>
       {/* Desktop / Tablet Inline Navbar Search Input with Voice-to-Text Microphone */}
-      <div className="hidden md:flex items-center relative w-[160px] xl:w-[238px] shrink-0">
+      <div className="hidden md:flex items-center relative w-[152px] lg:w-[148px] xl:w-[216px] 2xl:w-[250px] shrink-0">
         <Search
           className="w-3.5 h-3.5 text-[#9A5B13] dark:text-[#D69E56] absolute start-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
           aria-hidden="true"

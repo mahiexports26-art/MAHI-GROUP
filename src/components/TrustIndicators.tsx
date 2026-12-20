@@ -34,7 +34,7 @@ export function TrustIndicators({ onSelectIndicator }: TrustIndicatorsProps) {
       aria-label="Operational credentials and compliance standards"
       className="bg-[#F2F1EC] dark:bg-[#121417] border-t border-[#E3E2DC] dark:border-[#2A2E35]"
     >
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-10">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 divide-y sm:divide-y-0 sm:gap-px lg:gap-0 lg:divide-x divide-[#DFDDD5] dark:divide-[#2A2E35]">
           {TRUST_INDICATORS.map((item, idx) => {
             const localized = t.trust.items[item.id] ?? { label: item.label, detail: item.detail };

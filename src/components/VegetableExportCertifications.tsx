@@ -292,7 +292,7 @@ export function VegetableExportCertifications({
       id="export-certifications"
       className="py-7 sm:py-9 bg-white dark:bg-[#0E1014] border-b border-[#E3E2DC] dark:border-[#2A2E35]"
     >
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+      <div className="max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-10 space-y-6">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div className="max-w-2xl">
             <div className="flex flex-wrap items-center gap-2.5 mb-2">
